@@ -109,7 +109,10 @@ your own instance:
 
 1. **WorkOS AuthKit** — create a WorkOS account, enable AuthKit, pick the login
    methods you want (Google / Microsoft / email). Copy your **AuthKit domain**
-   and **client id** → `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_CLIENT_ID`.
+   and **client id** → `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_CLIENT_ID`. Enable
+   **Dynamic Client Registration** so MCP clients can self-register (required for
+   a shareable server). No client secret is needed by this server — it only
+   validates tokens against WorkOS's JWKS.
 2. **GitHub App** — create a GitHub App in your org with **read-only Contents**
    permission, install it on the repos holding your playbooks. Note the **App
    ID** and **Installation ID**. Generate a private key (`.pem`), then
@@ -122,7 +125,9 @@ your own instance:
 4. **Edit `playbooks.json`** — one entry per playbook: `name` (tool name),
    `description` (what the model reads to decide), `repo`, `path` (folder in the
    repo), optional `ref` (defaults to `main`).
-5. **Fill `.env`** — copy `.env.example` and set every value above.
+5. **Fill `.env`** — copy `.env.example` and set every value above. Set
+   `SERVER_BASE_URL` to `http://localhost:8000` for local runs, or your Railway
+   URL in production.
 6. **Deploy to Railway** — connect the GitHub repo; Railway builds the
    `Dockerfile` and runs the server. Set all env vars in the Railway dashboard.
    You get a public HTTPS domain — that is your MCP endpoint.
@@ -134,9 +139,47 @@ your own instance:
 python3.13 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest
-# run the server locally:
+# run the server locally (real WorkOS login, Supabase, GitHub):
 PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.server
 ```
+
+### Running the real stack locally (login required, no tunnel)
+
+You can run the full server locally — real WorkOS sign-in, real Supabase, real
+GitHub — without deploying. This works because the AuthKit login page is hosted
+by WorkOS (publicly reachable) and the OAuth callback goes to your **local MCP
+client**, not to this server. Only the server's OAuth *metadata* has to be
+reachable by the client, and `http://localhost:8000` is.
+
+1. Fill `.env` with every value (see §4), and set `SERVER_BASE_URL=http://localhost:8000`.
+2. Run the server:
+   ```bash
+   set -a && source .env && set +a
+   PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.server
+   ```
+3. Point an MCP client at `http://localhost:8000/mcp`:
+   - **MCP Inspector:** `npx @modelcontextprotocol/inspector` (or `fastmcp dev`),
+     then connect to the URL — it will walk you through the WorkOS OAuth flow.
+   - **Claude Desktop / Code:** add the URL as an HTTP MCP server; sign in when
+     prompted.
+4. Sign in through WorkOS, then call a playbook tool. Confirm a `users` row and
+   `usage_events` rows land in Supabase.
+
+> WorkOS setup for local clients: enable **Dynamic Client Registration** in the
+> WorkOS dashboard and allow your MCP client's redirect URI (MCP Inspector and
+> Claude register a localhost / app callback). Without DCR the client can't
+> self-register.
+
+### Running in Docker locally
+
+Validates the exact artifact Railway will run:
+```bash
+docker build -t amp-playbooks-mcp .
+docker run --rm -p 8000:8000 --env-file .env \
+  -e SERVER_BASE_URL=http://localhost:8000 amp-playbooks-mcp
+```
+Then connect a client to `http://localhost:8000/mcp` exactly as above. (Docker
+only changes packaging — the login/callback story is identical.)
 
 ---
 

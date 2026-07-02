@@ -27,6 +27,7 @@ class Settings:
     github_app_private_key_b64: str
     supabase_url: str
     supabase_service_key: str
+    server_base_url: str = "http://localhost:8000"
     storage_backend: str = "supabase"
     cache_ttl_seconds: int = 60
 
@@ -81,6 +82,7 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         github_app_private_key_b64=_require(env, "GITHUB_APP_PRIVATE_KEY"),
         supabase_url=_require(env, "SUPABASE_URL"),
         supabase_service_key=_require(env, "SUPABASE_SERVICE_KEY"),
+        server_base_url=env.get("SERVER_BASE_URL", "http://localhost:8000"),
         storage_backend=env.get("STORAGE_BACKEND", "supabase"),
         cache_ttl_seconds=int(env.get("CACHE_TTL_SECONDS", "60")),
     )

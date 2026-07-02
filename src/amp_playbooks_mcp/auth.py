@@ -18,7 +18,7 @@ class Principal:
 def build_auth_provider(settings: Settings) -> AuthKitProvider:
     return AuthKitProvider(
         authkit_domain=settings.workos_authkit_domain,
-        base_url=settings.workos_authkit_domain,
+        base_url=settings.server_base_url,
     )
 
 
