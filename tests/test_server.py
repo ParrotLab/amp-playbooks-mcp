@@ -26,8 +26,38 @@ async def test_fetch_playbook_file_rejects_escape():
 
 @pytest.mark.asyncio
 async def test_fetch_unknown_playbook_raises():
+    # only playbooks configured in the catalog are reachable
     with pytest.raises(ValueError):
         await fetch_playbook_file(_FakeGH(), PBS, "ghost", "SKILL.md")
+
+
+@pytest.mark.asyncio
+async def test_fetch_cannot_reach_sibling_playbook_folder():
+    with pytest.raises(PathSafetyError):
+        await fetch_playbook_file(_FakeGH(), PBS, "sales", "../support/SKILL.md")
+
+
+@pytest.mark.asyncio
+async def test_fetch_cannot_reach_repo_internals():
+    with pytest.raises(PathSafetyError):
+        await fetch_playbook_file(
+            _FakeGH(), PBS, "sales", "../../.github/workflows/deploy.yml")
+
+
+@pytest.mark.asyncio
+async def test_fetch_valid_nested_file_uses_configured_repo_and_folder():
+    # repo is never taken from user input; path stays under the playbook folder
+    captured = {}
+
+    class _GH:
+        async def get_file(self, repo, path, ref):
+            captured.update(repo=repo, path=path, ref=ref)
+            return "ok"
+
+    await fetch_playbook_file(_GH(), PBS, "sales", "references/deep/notes.md")
+    assert captured == {
+        "repo": "amp/pb", "path": "sales/references/deep/notes.md", "ref": "main"
+    }
 
 
 @pytest.mark.asyncio

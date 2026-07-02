@@ -50,3 +50,30 @@ class GitHubContents:
         if not isinstance(data, list):
             raise ValueError(f"{path} is not a directory")
         return [entry["name"] for entry in data]
+
+    async def list_tree(
+        self, repo: str, path: str, ref: str, *, max_entries: int = 500
+    ) -> list[str]:
+        """Recursively list file paths under `path`, relative to `path`.
+
+        Only descends into directories within `path` (scoped to the playbook
+        folder); returns file paths only (dirs/symlinks/submodules skipped).
+        """
+        results: list[str] = []
+
+        async def _walk(current: str, prefix: str) -> None:
+            data = await self._get(repo, current, ref)
+            if not isinstance(data, list):
+                raise ValueError(f"{current} is not a directory")
+            for entry in sorted(data, key=lambda e: e["name"]):
+                if len(results) >= max_entries:
+                    return
+                name = entry["name"]
+                etype = entry.get("type")
+                if etype == "dir":
+                    await _walk(f"{current}/{name}", f"{prefix}{name}/")
+                elif etype == "file":
+                    results.append(f"{prefix}{name}")
+
+        await _walk(path, "")
+        return results
