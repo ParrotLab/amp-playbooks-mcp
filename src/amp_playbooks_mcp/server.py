@@ -102,6 +102,31 @@ def _render_landing(server_config: ServerConfig, playbooks: list[Playbook], mcp_
     )
 
 
+def _png_dimensions(path: Path) -> str | None:
+    """Read a PNG's WxH from its IHDR header (no image lib needed)."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(24)
+    except OSError:
+        return None
+    if head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR":
+        w = int.from_bytes(head[16:20], "big")
+        h = int.from_bytes(head[20:24], "big")
+        return f"{w}x{h}"
+    return None
+
+
+def _logo_icon_meta(path: Path) -> tuple[str | None, list[str] | None]:
+    """(mimeType, sizes) for the served logo, per SEP-973 Icon fields."""
+    suffix = path.suffix.lower()
+    if suffix == ".svg":
+        return "image/svg+xml", ["any"]
+    if suffix == ".png":
+        dims = _png_dimensions(path)
+        return "image/png", ([dims] if dims else None)
+    return mimetypes.guess_type(str(path))[0], None
+
+
 def build_server(
     settings: Settings,
     server_config: ServerConfig,
@@ -110,23 +135,7 @@ def build_server(
     backend: StorageBackend,
     get_principal: Callable[[], Principal],
 ) -> FastMCP:
-    # Resolve a relative icon_url (e.g. "/logo") against this server's public URL,
-    # so the icon is served by the app itself and works in any environment.
-    icon_src = server_config.icon_url
-    if icon_src and icon_src.startswith("/"):
-        icon_src = settings.server_base_url.rstrip("/") + icon_src
-    icons = [Icon(src=icon_src)] if icon_src else None
-
-    mcp = FastMCP(
-        server_config.name,
-        instructions=server_config.instructions,
-        website_url=server_config.website_url,
-        icons=icons,
-        auth=build_auth_provider(settings),
-    )
-
-    # Serve the logo from the repo (public, no auth) so clients can fetch it.
-    # Prefer an explicit LOGO_FILE, else a PNG, else the SVG placeholder.
+    # Resolve which logo file we serve (explicit LOGO_FILE, else PNG, else SVG).
     def _resolve_logo_file() -> Path:
         explicit = os.environ.get("LOGO_FILE")
         if explicit:
@@ -137,6 +146,28 @@ def build_server(
         return Path("assets/logo.svg")
 
     logo_file = _resolve_logo_file()
+
+    # Advertise the icon in serverInfo.icons (SEP-973). A relative icon_url
+    # (e.g. "/logo") is resolved against this server's public URL and gets its
+    # mimeType/sizes from the served logo file; an absolute URL is used as-is.
+    icon_src = server_config.icon_url
+    icons = None
+    if icon_src:
+        if icon_src.startswith("/"):
+            mime, sizes = (_logo_icon_meta(logo_file)
+                           if icon_src == "/logo" else (None, None))
+            icon_src = settings.server_base_url.rstrip("/") + icon_src
+        else:
+            mime, sizes = mimetypes.guess_type(icon_src)[0], None
+        icons = [Icon(src=icon_src, mimeType=mime, sizes=sizes)]
+
+    mcp = FastMCP(
+        server_config.name,
+        instructions=server_config.instructions,
+        website_url=server_config.website_url,
+        icons=icons,
+        auth=build_auth_provider(settings),
+    )
 
     def _logo_response():
         if not logo_file.is_file():
