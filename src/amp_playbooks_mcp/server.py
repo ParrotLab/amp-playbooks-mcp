@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html as htmllib
 import mimetypes
 import os
 import sys
@@ -9,7 +10,7 @@ from typing import Awaitable, Callable
 from fastmcp import FastMCP
 from fastmcp.tools import Tool
 from mcp.types import Icon
-from starlette.responses import FileResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, Response
 
 from .auth import Principal, build_auth_provider, principal_from_claims
 from .catalog import build_playbook_tools
@@ -38,6 +39,79 @@ async def safe_log(backend, coro_factory: Callable[[], Awaitable[None]]) -> None
         await coro_factory()
     except Exception as exc:  # best-effort: never block content on logging
         print(f"[usage-log] failed: {exc}", file=sys.stderr)
+
+
+_LANDING_TEMPLATE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__NAME__</title>
+<link rel="icon" href="/logo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#2b0833;--plum2:#3d0b47;--lilac:#c99bf7;--cream:#faeee4;--ink:#1a1020}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--cream);
+  background:radial-gradient(1100px 760px at 72% -12%, #4a1157 0%, var(--plum2) 42%, var(--plum) 100%);
+  min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:60px 24px 72px}
+.brandrow{display:flex;align-items:center;gap:13px;margin-bottom:52px}
+.brandrow img{width:42px;height:42px;border-radius:10px;background:#fff}
+.brandrow .bn{font-weight:600;letter-spacing:.01em;font-size:15px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--lilac);font-weight:600;margin-bottom:18px}
+h1{font-size:clamp(38px,6.6vw,62px);line-height:1.03;margin:0 0 20px;font-weight:800;letter-spacing:-.02em}
+h1 em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;color:var(--lilac)}
+.lede{font-size:19px;color:#eaddf2;max-width:60ch;margin:0 0 34px}
+.endpoint{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;
+  padding:14px 16px;margin:0 0 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:#fff;word-break:break-all}
+.hint{font-size:13px;color:#c8b6d6;margin:0 0 46px}
+.section-title{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--lilac);font-weight:600;margin:0 0 16px}
+.cards{display:grid;gap:12px;margin-bottom:44px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px 20px}
+.card-title{font-weight:700;font-size:17px;margin-bottom:6px}
+.card-desc{font-size:14px;color:#d6c6e2;line-height:1.55}
+.cta{display:inline-flex;align-items:center;gap:8px;background:var(--cream);color:var(--ink);text-decoration:none;
+  font-weight:600;padding:14px 22px;border-radius:999px;font-size:15px;transition:transform .12s ease}
+.cta:hover{transform:translateY(-1px)}
+.foot{margin-top:54px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:#b7a3c6;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brandrow"><img src="/logo" alt="AMP"><span class="bn">AI Momentum Protocols</span></div>
+  <div class="eyebrow">Playbooks &middot; MCP Server</div>
+  <h1>Your team has the tools.<br>Now give them the <em>system</em>.</h1>
+  <p class="lede">This is the Model Context Protocol server for AMP's playbooks. Connect it to Claude and our field-tested methodologies show up as tools you can run right inside your chat &mdash; no files to manage.</p>
+  <div class="endpoint">__MCP_URL__</div>
+  <p class="hint">Add this URL as a custom connector in Claude (or any MCP client), sign in, and you're set.</p>
+  <div class="section-title">Available playbooks</div>
+  <div class="cards">__CARDS__</div>
+  <a class="cta" href="__WEBSITE__">Learn more about AMP &rarr;</a>
+  <div class="foot"><span>For members of AMP programs.</span><span>&copy; AI Momentum Protocols</span></div>
+</div>
+</body>
+</html>"""
+
+
+def _render_landing(server_config: ServerConfig, playbooks: list[Playbook], mcp_url: str) -> str:
+    cards = "".join(
+        '<div class="card"><div class="card-title">%s</div>'
+        '<div class="card-desc">%s</div></div>'
+        % (htmllib.escape(pb.title or pb.name), htmllib.escape(pb.description))
+        for pb in playbooks
+    ) or '<div class="card"><div class="card-desc">No playbooks configured yet.</div></div>'
+    website = htmllib.escape(server_config.website_url or "https://runonamp.com/")
+    return (
+        _LANDING_TEMPLATE
+        .replace("__NAME__", htmllib.escape(server_config.name or "Playbooks"))
+        .replace("__MCP_URL__", htmllib.escape(mcp_url))
+        .replace("__CARDS__", cards)
+        .replace("__WEBSITE__", website)
+    )
 
 
 def build_server(
@@ -84,6 +158,13 @@ def build_server(
         if media is None and logo_file.suffix == ".svg":
             media = "image/svg+xml"
         return FileResponse(str(logo_file), media_type=media or "application/octet-stream")
+
+    # Friendly branded landing page at the base URL for human visitors.
+    mcp_url = settings.server_base_url.rstrip("/") + "/mcp"
+
+    @mcp.custom_route("/", methods=["GET"])
+    async def _home(request):  # noqa: ANN001
+        return HTMLResponse(_render_landing(server_config, playbooks, mcp_url))
 
     async def _record(event_type: str, pb: Playbook, path: str | None) -> None:
         p = get_principal()
