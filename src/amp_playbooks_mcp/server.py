@@ -138,14 +138,22 @@ def build_server(
 
     logo_file = _resolve_logo_file()
 
-    @mcp.custom_route("/logo", methods=["GET"])
-    async def _logo(request):  # noqa: ANN001
+    def _logo_response():
         if not logo_file.is_file():
             return Response(status_code=404)
         media = mimetypes.guess_type(str(logo_file))[0]
         if media is None and logo_file.suffix == ".svg":
             media = "image/svg+xml"
         return FileResponse(str(logo_file), media_type=media or "application/octet-stream")
+
+    @mcp.custom_route("/logo", methods=["GET"])
+    async def _logo(request):  # noqa: ANN001
+        return _logo_response()
+
+    # Many clients fetch /favicon.ico for the connector icon; serve the logo.
+    @mcp.custom_route("/favicon.ico", methods=["GET"])
+    async def _favicon(request):  # noqa: ANN001
+        return _logo_response()
 
     # Wordmark (logo + name lockup) served for the landing page header.
     wordmark_file = Path(os.environ.get("WORDMARK_FILE", "assets/logo-light-full-name.svg"))
