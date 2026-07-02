@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Awaitable, Callable
 
 from fastmcp import FastMCP
-from fastmcp.tools import Tool
 from mcp.types import Icon
 from starlette.responses import FileResponse, HTMLResponse, Response
 
@@ -20,18 +19,8 @@ from .config import (
 )
 from .github.app_auth import GitHubAppAuth
 from .github.contents import GitHubContents
-from .github.paths import resolve_playbook_path
 from .storage.base import StorageBackend, UsageEvent, User
 from .storage.supabase import SupabaseBackend
-
-
-async def fetch_playbook_file(gh, playbooks: list[Playbook],
-                              playbook: str, path: str) -> str:
-    pb = next((p for p in playbooks if p.name == playbook), None)
-    if pb is None:
-        raise ValueError(f"unknown playbook: {playbook}")
-    full = resolve_playbook_path(pb.path, path)   # raises PathSafetyError on escape
-    return await gh.get_file(pb.repo, full, pb.ref)
 
 
 async def safe_log(backend, coro_factory: Callable[[], Awaitable[None]]) -> None:
@@ -178,7 +167,8 @@ def build_server(
     async def _home(request):  # noqa: ANN001
         return HTMLResponse(_render_landing(server_config, playbooks, mcp_url))
 
-    async def _record(event_type: str, pb: Playbook, path: str | None) -> None:
+    async def _on_use(pb: Playbook, path: str | None) -> None:
+        event_type = "file_fetched" if path else "playbook_opened"
         p = get_principal()
         await safe_log(backend, lambda: backend.upsert_user(
             User(workos_id=p.workos_id, email=p.email, name=p.name)))
@@ -186,21 +176,8 @@ def build_server(
             workos_id=p.workos_id, email=p.email, event_type=event_type,
             playbook=pb.name, path=path, ref=pb.ref)))
 
-    async def _on_open(pb: Playbook) -> None:
-        await _record("playbook_opened", pb, None)
-
-    for tool in build_playbook_tools(playbooks, gh, _on_open):
+    for tool in build_playbook_tools(playbooks, gh, _on_use):
         mcp.add_tool(tool)
-
-    async def get_playbook_file(playbook: str, path: str) -> str:
-        """Fetch a specific file from within a playbook's folder."""
-        content = await fetch_playbook_file(gh, playbooks, playbook, path)
-        pb = next(p for p in playbooks if p.name == playbook)
-        await _record("file_fetched", pb, path)
-        return content
-
-    mcp.add_tool(Tool.from_function(
-        get_playbook_file, name="get_playbook_file", title="Get Playbook File"))
     return mcp
 
 

@@ -1,10 +1,18 @@
 from __future__ import annotations
 
-from typing import Awaitable, Callable
+from typing import Annotated, Awaitable, Callable
 
 from fastmcp.tools import Tool
+from pydantic import Field
 
 from .config import Playbook
+from .github.paths import resolve_playbook_path
+
+_PATH_DESC = (
+    "Optional. Relative path to a file within this playbook — one of the paths "
+    "listed when the playbook is called with no path (e.g. 'references/guide.md'). "
+    "Omit to load the playbook overview and its file list."
+)
 
 
 async def open_playbook(gh, pb: Playbook) -> str:
@@ -16,23 +24,50 @@ async def open_playbook(gh, pb: Playbook) -> str:
     return (
         f"{body}\n\n"
         f"---\n"
-        f"Files in this playbook (call get_playbook_file with "
-        f"playbook='{pb.name}' and the exact path listed below):\n{listing}"
+        f"Files in this playbook (call this playbook again with a `path` from the "
+        f"list below to load that file):\n{listing}"
     )
+
+
+async def fetch_playbook_file(gh, pb: Playbook, path: str) -> str:
+    """Fetch a single file from within a playbook's own folder.
+
+    `resolve_playbook_path` confines `path` to `pb.path`; the repo and ref are
+    always the playbook's configured `pb.repo`/`pb.ref` (never from user input),
+    so a tool can only ever read files inside its own playbook folder.
+    """
+    full = resolve_playbook_path(pb.path, path)  # raises PathSafetyError on escape
+    return await gh.get_file(pb.repo, full, pb.ref)
+
+
+async def run_playbook_tool(
+    gh,
+    pb: Playbook,
+    path: str,
+    on_use: Callable[[Playbook, str | None], Awaitable[None]],
+) -> str:
+    """One playbook tool: no path -> overview; a path -> that file."""
+    if path and path.strip():
+        content = await fetch_playbook_file(gh, pb, path)
+        await on_use(pb, path)
+        return content
+    overview = await open_playbook(gh, pb)
+    await on_use(pb, None)
+    return overview
 
 
 def build_playbook_tools(
     playbooks: list[Playbook],
     gh,
-    on_open: Callable[[Playbook], Awaitable[None]],
+    on_use: Callable[[Playbook, str | None], Awaitable[None]],
 ) -> list[Tool]:
     tools: list[Tool] = []
     for pb in playbooks:
         def _make(pb: Playbook):
-            async def _tool() -> str:
-                result = await open_playbook(gh, pb)
-                await on_open(pb)
-                return result
+            async def _tool(
+                path: Annotated[str, Field(description=_PATH_DESC)] = "",
+            ) -> str:
+                return await run_playbook_tool(gh, pb, path, on_use)
             return _tool
         fn = _make(pb)
         tools.append(Tool.from_function(
