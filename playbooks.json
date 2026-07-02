@@ -1,0 +1,11 @@
+{
+  "playbooks": [
+    {
+      "name": "outbound-sales-playbook",
+      "description": "Use when writing cold outbound email or LinkedIn sequences for B2B prospects.",
+      "repo": "amp-org/sales-playbooks",
+      "path": "outbound-sales",
+      "ref": "main"
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 
 **Architecture:** A single FastMCP app deployed as an always-on Railway container. WorkOS AuthKit handles OAuth identity (name+email) via FastMCP's `RemoteAuthProvider`. A config file (`playbooks.json`) drives dynamic generation of one MCP tool per playbook; tool calls fetch `SKILL.md` + a directory listing from GitHub (via a GitHub App), and a generic `get_playbook_file` tool drills into files strictly confined to each playbook's folder. Every call upserts the user and logs a usage event to Supabase behind a pluggable `StorageBackend` interface. All AMP-specific values live in config + env vars so the code is open-sourceable.
 
-**Tech Stack:** Python 3.11+, FastMCP 2.x, PyJWT + cryptography (GitHub App JWT), httpx (GitHub Contents API), supabase-py (Postgres), WorkOS AuthKit, pytest + pytest-asyncio, Railway (deploy).
+**Tech Stack:** Python 3.11+ (dev/prod on 3.13), FastMCP 2.x, PyJWT + cryptography (GitHub App JWT), httpx (GitHub Contents API), supabase-py (Postgres), WorkOS AuthKit, pytest + pytest-asyncio, Railway (deploy). Dependencies via `requirements.txt` / `requirements-dev.txt`; no packaging/build step — the app runs directly as `python -m amp_playbooks_mcp.server` with `PYTHONPATH=src`.
 
 ## Global Constraints
 
@@ -72,7 +72,7 @@ Task order follows the dependency graph: config → github (auth → paths → c
 ### Task 1: Project scaffolding + config loading
 
 **Files:**
-- Create: `pyproject.toml`
+- Create: `requirements.txt`, `requirements-dev.txt`, `pytest.ini`
 - Create: `src/amp_playbooks_mcp/__init__.py` (empty)
 - Create: `src/amp_playbooks_mcp/config.py`
 - Create: `playbooks.json` (example with one entry)
@@ -87,35 +87,30 @@ Task order follows the dependency graph: config → github (auth → paths → c
   - `load_settings(env: Mapping[str, str]) -> Settings` — reads env, raises `ConfigError` on missing required vars.
   - `class ConfigError(Exception)`.
 
-- [ ] **Step 1: Write `pyproject.toml`**
+- [ ] **Step 1: Write `requirements.txt`, `requirements-dev.txt`, `pytest.ini`**
 
-```toml
-[project]
-name = "amp-playbooks-mcp"
-version = "0.1.0"
-description = "Expose GitHub-versioned playbooks (Claude Skills) as authenticated MCP tools."
-requires-python = ">=3.11"
-dependencies = [
-    "fastmcp>=2.10.2",
-    "httpx>=0.27",
-    "pyjwt>=2.9",
-    "cryptography>=43.0",
-    "supabase>=2.7",
-]
+`requirements.txt`:
+```
+fastmcp>=2.10.2
+httpx>=0.27
+pyjwt>=2.9
+cryptography>=43.0
+supabase>=2.7
+```
 
-[project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "respx>=0.21"]
+`requirements-dev.txt`:
+```
+-r requirements.txt
+pytest>=8.0
+pytest-asyncio>=0.23
+respx>=0.21
+```
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/amp_playbooks_mcp"]
-
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-pythonpath = ["src"]
+`pytest.ini`:
+```ini
+[pytest]
+asyncio_mode = auto
+pythonpath = src
 ```
 
 - [ ] **Step 2: Write the failing test**
@@ -170,7 +165,7 @@ def test_load_settings_missing_required_raises():
 
 - [ ] **Step 3: Run tests to verify they fail**
 
-Run: `pip install -e ".[dev]" && pytest tests/test_config.py -v`
+Run: `.venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest tests/test_config.py -v`
 Expected: FAIL with `ModuleNotFoundError` / `ImportError` for `amp_playbooks_mcp.config`.
 
 - [ ] **Step 4: Write `src/amp_playbooks_mcp/config.py`**
@@ -282,13 +277,13 @@ def load_settings(env: Mapping[str, str]) -> Settings:
 
 - [ ] **Step 6: Run tests to verify they pass**
 
-Run: `pytest tests/test_config.py -v`
+Run: `.venv/bin/python -m pytest tests/test_config.py -v`
 Expected: PASS (4 passed).
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add pyproject.toml src/amp_playbooks_mcp/__init__.py src/amp_playbooks_mcp/config.py playbooks.json tests/test_config.py
+git add requirements.txt requirements-dev.txt pytest.ini src/amp_playbooks_mcp/__init__.py src/amp_playbooks_mcp/config.py playbooks.json tests/test_config.py
 git commit -m "feat: project scaffolding + config loading"
 ```
 
@@ -1286,12 +1281,13 @@ create trigger usage_events_set_updated_at before update on usage_events
 - [ ] **Step 2: Write `Dockerfile`**
 
 ```dockerfile
-FROM python:3.11-slim
+FROM python:3.13-slim
 WORKDIR /app
-COPY pyproject.toml ./
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 COPY src ./src
-RUN pip install --no-cache-dir .
 COPY playbooks.json ./
+ENV PYTHONPATH=/app/src
 ENV PORT=8000
 EXPOSE 8000
 CMD ["python", "-m", "amp_playbooks_mcp.server"]
@@ -1367,7 +1363,7 @@ Content must cover, as prose sections (no placeholders):
 
 - [ ] **Step 2: Update `README.md`**
 
-Add: one-paragraph project summary, quickstart (`pip install -e ".[dev]"`, `pytest`), and a link to `docs/skills-as-an-mcp-product.md`.
+Add: one-paragraph project summary, quickstart (`python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest`; run the server with `PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.server`), and a link to `docs/skills-as-an-mcp-product.md`.
 
 - [ ] **Step 3: End-to-end smoke (manual, documented)**
 
