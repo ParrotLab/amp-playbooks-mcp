@@ -1,7 +1,7 @@
 {
   "server": {
     "name": "AMP Playbooks",
-    "instructions": "AMP Playbooks brings AI Momentum Protocols' playbooks (skills) into the flow of your Claude conversations. Each tool exposes a complete, versioned playbook: call it to load the playbook's instructions plus a listing of its supporting files, then use Get Playbook File to pull specific templates or references on demand. Use these when you want to apply an AMP methodology to your work without leaving the chat.",
+    "instructions": "AMP Playbooks brings AI Momentum Protocols' playbooks (skills) into the flow of your Claude conversations. Each tool is a complete, versioned playbook: call it with no arguments to load the playbook's instructions plus a list of its supporting files, then call the same playbook with a file path to pull a specific template or reference. Use these when you want to apply an AMP methodology to your work without leaving the chat.",
     "website_url": "https://runonamp.com",
     "icon_url": "/logo"
   },

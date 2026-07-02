@@ -51,23 +51,26 @@ WorkOS AuthKit            GitHub App (Contents)         Supabase (Postgres)
 | `auth.py` | WorkOS `AuthKitProvider`; extract `Principal` (email, name, id) from the token |
 | `github/app_auth.py` | base64 PEM → App JWT → cached installation token |
 | `github/paths.py` | `resolve_playbook_path` — the folder-confinement security invariant |
-| `github/contents.py` | Contents-API client + short-TTL cache (`get_file`, `list_dir`) |
+| `github/contents.py` | Contents-API client + short-TTL cache (`get_file`, `list_dir`, `list_tree`) |
 | `storage/base.py` | `StorageBackend` interface + `User`/`UsageEvent` |
 | `storage/supabase.py` | `SupabaseBackend` (v1 implementation) |
-| `catalog.py` | `playbooks.json` → one dynamically-generated MCP tool per playbook |
-| `server.py` | Wire it together; `get_playbook_file` drill-in; best-effort usage logging |
+| `catalog.py` | `playbooks.json` → one dynamically-generated MCP tool per playbook (overview + drill-in) |
+| `server.py` | Wire it together; best-effort usage logging |
 
 ### Progressive disclosure (mirrors how real Skills work)
+
+Each playbook is a **single tool** with an optional `path` argument — the same
+tool loads the overview or drills into a file, exactly like invoking a Skill.
 
 1. **Discovery (always visible, cheap):** one MCP tool per playbook, its
    description taken from `playbooks.json`. The model picks by reading
    descriptions — no content fetched yet.
-2. **Body (on demand):** calling a playbook tool returns the full `SKILL.md`
-   **plus a listing of the playbook's directory**, so the model knows what else
-   it can pull.
-3. **Drill-in (deeper on demand):** the generic `get_playbook_file(playbook,
-   path)` tool fetches a specific supporting file — strictly confined to that
-   playbook's folder.
+2. **Overview (on demand):** calling a playbook tool **with no arguments**
+   returns the full `SKILL.md` **plus a recursive listing of every file in the
+   playbook folder**, so the model knows exactly what it can pull.
+3. **Drill-in (deeper on demand):** calling the **same tool** with a
+   `path` (e.g. `path="references/guide.md"`) returns that file — strictly
+   confined to the playbook's own folder.
 
 ### Why the IP stays protected
 
@@ -85,7 +88,7 @@ repos — this is a tested invariant (`tests/github/test_paths.py`).
 | Language / framework | **FastMCP (Python)** | Native language; most-adopted MCP framework; first-class auth patterns |
 | Auth / identity | **WorkOS AuthKit** via `AuthKitProvider` | Dynamic-Client-Registration-capable (cleanest shareable-MCP fit); reliable name+email; easiest path to future gating |
 | Data backend | **Supabase (Postgres)** behind a `StorageBackend` interface | Proper DB, no rate limits for usage logging; Airtable becomes a drop-in v2 adapter |
-| Tool mapping | **One MCP tool per playbook** + generic `get_playbook_file` | Mirrors real Skills progressive disclosure; model selects by reading descriptions |
+| Tool mapping | **One MCP tool per playbook**, with an optional `path` for drill-in | Mirrors real Skills (invoke the playbook; pass a path to go deeper); fewer tools; the playbook is bound to the tool, so there's no cross-playbook argument to validate |
 | Playbook descriptions | **Hardcoded in `playbooks.json`** (v1) | Simpler startup, full editorial control; dynamic frontmatter loading is future work |
 | GitHub access | **GitHub App** (org-wide, read Contents, installation tokens) | Revocable, auditable, multi-repo; clean reuse (adopters install their own App) |
 | GitHub key delivery | **Base64/PEM-encoded private key in env var** | Keeps the secret in env; no key file to ship |
@@ -186,10 +189,10 @@ only changes packaging — the login/callback story is identical.)
 ## 5. The gating seam (turning this into a paid product)
 
 v1 never rejects a valid login. To gate/charge, add an entitlement check in
-**`server.py`**, in `build_server._record` (or immediately before returning
-content in the playbook tools / `get_playbook_file`). You already have the
-authenticated `Principal` (email, WorkOS id) at that point — look up the user's
-plan (in Supabase, Stripe, or your billing system) and raise/deny if they lack
+**`server.py`**, in `build_server._on_use` (or in `catalog.run_playbook_tool`,
+before returning content). You already have the authenticated `Principal`
+(email, WorkOS id) at that point — look up the user's plan (in Supabase, Stripe,
+or your billing system) and raise/deny if they lack
 access. Because identity is captured on every call, the enforcement point and the
 identity are already colocated; gating is an addition, not a refactor.
 
