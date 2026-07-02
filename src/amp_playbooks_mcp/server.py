@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import mimetypes
 import os
 import sys
+from pathlib import Path
 from typing import Awaitable, Callable
 
 from fastmcp import FastMCP
 from fastmcp.tools import Tool
 from mcp.types import Icon
+from starlette.responses import FileResponse, Response
 
 from .auth import Principal, build_auth_provider, principal_from_claims
 from .catalog import build_playbook_tools
@@ -45,7 +48,13 @@ def build_server(
     backend: StorageBackend,
     get_principal: Callable[[], Principal],
 ) -> FastMCP:
-    icons = [Icon(src=server_config.icon_url)] if server_config.icon_url else None
+    # Resolve a relative icon_url (e.g. "/logo") against this server's public URL,
+    # so the icon is served by the app itself and works in any environment.
+    icon_src = server_config.icon_url
+    if icon_src and icon_src.startswith("/"):
+        icon_src = settings.server_base_url.rstrip("/") + icon_src
+    icons = [Icon(src=icon_src)] if icon_src else None
+
     mcp = FastMCP(
         server_config.name,
         instructions=server_config.instructions,
@@ -53,6 +62,18 @@ def build_server(
         icons=icons,
         auth=build_auth_provider(settings),
     )
+
+    # Serve the logo from the repo (public, no auth) so clients can fetch it.
+    logo_file = Path(os.environ.get("LOGO_FILE", "assets/logo.svg"))
+
+    @mcp.custom_route("/logo", methods=["GET"])
+    async def _logo(request):  # noqa: ANN001
+        if not logo_file.is_file():
+            return Response(status_code=404)
+        media = mimetypes.guess_type(str(logo_file))[0]
+        if media is None and logo_file.suffix == ".svg":
+            media = "image/svg+xml"
+        return FileResponse(str(logo_file), media_type=media or "application/octet-stream")
 
     async def _record(event_type: str, pb: Playbook, path: str | None) -> None:
         p = get_principal()
