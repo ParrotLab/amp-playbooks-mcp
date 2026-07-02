@@ -1,10 +1,10 @@
 {
   "playbooks": [
     {
-      "name": "outbound-sales-playbook",
-      "description": "Use when writing cold outbound email or LinkedIn sequences for B2B prospects.",
-      "repo": "amp-org/sales-playbooks",
-      "path": "outbound-sales",
+      "name": "drafting-pb-playbook",
+      "description": "Generate complete skill modules (playbooks) from user-provided context, conversations, or example workflows. Use when the user wants to create a new skill/playbook, has reference material (chat logs, process descriptions, examples) to work from, or says 'create a playbook for...', 'turn this into a skill', or 'help me playbook this'. Produces the full SKILL.md and any needed reference files.",
+      "repo": "ParrotLab/aiops_system",
+      "path": ".claude/skills/drafting-pb-playbook",
       "ref": "main"
     }
   ]
