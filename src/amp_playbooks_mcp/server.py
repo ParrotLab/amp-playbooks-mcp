@@ -58,9 +58,8 @@ body{margin:0;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;
   background:radial-gradient(1100px 760px at 72% -12%, #4a1157 0%, var(--plum2) 42%, var(--plum) 100%);
   min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.5}
 .wrap{max-width:760px;margin:0 auto;padding:60px 24px 72px}
-.brandrow{display:flex;align-items:center;gap:13px;margin-bottom:52px}
-.brandrow img{width:42px;height:42px;border-radius:10px;background:#fff}
-.brandrow .bn{font-weight:600;letter-spacing:.01em;font-size:15px}
+.brandrow{display:flex;align-items:center;margin-bottom:52px}
+.brandrow img{height:38px;width:auto;display:block}
 .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--lilac);font-weight:600;margin-bottom:18px}
 h1{font-size:clamp(38px,6.6vw,62px);line-height:1.03;margin:0 0 20px;font-weight:800;letter-spacing:-.02em}
 h1 em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;color:var(--lilac)}
@@ -82,12 +81,12 @@ h1 em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight
 </head>
 <body>
 <div class="wrap">
-  <div class="brandrow"><img src="/logo" alt="AMP"><span class="bn">AI Momentum Protocols</span></div>
+  <div class="brandrow"><img src="/wordmark" alt="AI Momentum Protocols"></div>
   <div class="eyebrow">Playbooks &middot; MCP Server</div>
   <h1>Your team has the tools.<br>Now give them the <em>system</em>.</h1>
   <p class="lede">This is the Model Context Protocol server for AMP's playbooks. Connect it to Claude and our field-tested methodologies show up as tools you can run right inside your chat &mdash; no files to manage.</p>
   <div class="endpoint">__MCP_URL__</div>
-  <p class="hint">Add this URL as a custom connector in Claude (or any MCP client), sign in, and you're set.</p>
+  <p class="hint">Add this URL as a custom connector in Claude (or any MCP client), sign in with your email, and you're set.</p>
   <div class="section-title">Available playbooks</div>
   <div class="cards">__CARDS__</div>
   <a class="cta" href="__WEBSITE__">Learn more about AMP &rarr;</a>
@@ -158,6 +157,19 @@ def build_server(
         if media is None and logo_file.suffix == ".svg":
             media = "image/svg+xml"
         return FileResponse(str(logo_file), media_type=media or "application/octet-stream")
+
+    # Wordmark (logo + name lockup) served for the landing page header.
+    wordmark_file = Path(os.environ.get("WORDMARK_FILE", "assets/logo-wordmark-light.png"))
+
+    @mcp.custom_route("/wordmark", methods=["GET"])
+    async def _wordmark(request):  # noqa: ANN001
+        f = wordmark_file if wordmark_file.is_file() else logo_file
+        if not f.is_file():
+            return Response(status_code=404)
+        media = mimetypes.guess_type(str(f))[0]
+        if media is None and f.suffix == ".svg":
+            media = "image/svg+xml"
+        return FileResponse(str(f), media_type=media or "application/octet-stream")
 
     # Friendly branded landing page at the base URL for human visitors.
     mcp_url = settings.server_base_url.rstrip("/") + "/mcp"
