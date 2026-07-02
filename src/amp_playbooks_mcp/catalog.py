@@ -9,13 +9,15 @@ from .config import Playbook
 
 async def open_playbook(gh, pb: Playbook) -> str:
     body = await gh.get_file(pb.repo, f"{pb.path}/SKILL.md", pb.ref)
-    entries = await gh.list_dir(pb.repo, pb.path, pb.ref)
-    listing = "\n".join(f"- {name}" for name in entries)
+    entries = await gh.list_tree(pb.repo, pb.path, pb.ref)
+    # SKILL.md is already returned above as the body; list the rest.
+    files = [name for name in entries if name != "SKILL.md"]
+    listing = "\n".join(f"- {name}" for name in files) or "(no additional files)"
     return (
         f"{body}\n\n"
         f"---\n"
-        f"Files in this playbook (use get_playbook_file "
-        f"with playbook='{pb.name}'):\n{listing}"
+        f"Files in this playbook (call get_playbook_file with "
+        f"playbook='{pb.name}' and the exact path listed below):\n{listing}"
     )
 
 

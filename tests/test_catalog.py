@@ -7,16 +7,20 @@ class _FakeGH:
     async def get_file(self, repo, path, ref):
         assert path == "sales/SKILL.md"
         return "# Sales body"
-    async def list_dir(self, repo, path, ref):
-        return ["SKILL.md", "templates"]
+    async def list_tree(self, repo, path, ref):
+        return ["SKILL.md", "references/guide.md", "templates/cold-email.md"]
 
 
 @pytest.mark.asyncio
-async def test_open_playbook_includes_body_and_listing():
+async def test_open_playbook_includes_body_and_full_nested_listing():
     pb = Playbook("sales", "desc", "amp/pb", "sales", "main")
     out = await open_playbook(_FakeGH(), pb)
     assert "# Sales body" in out
-    assert "templates" in out
+    # nested files (not just the top level) are listed
+    assert "references/guide.md" in out
+    assert "templates/cold-email.md" in out
+    # SKILL.md is the body, not repeated in the file list
+    assert "- SKILL.md" not in out
 
 
 def test_build_tools_one_per_playbook():

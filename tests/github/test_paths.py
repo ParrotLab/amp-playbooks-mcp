@@ -13,15 +13,24 @@ def test_root_file():
 
 
 @pytest.mark.parametrize("bad", [
-    "../other-playbook/SKILL.md",
-    "../../secrets.md",
-    "/etc/passwd",
-    "templates/../../escape.md",
-    "./../sibling.md",
+    "../other-playbook/SKILL.md",     # sibling playbook folder
+    "../../secrets.md",               # up two levels
+    "/etc/passwd",                    # absolute path
+    "templates/../../escape.md",      # traversal after a valid segment
+    "./../sibling.md",                # leading ./ then ..
+    "references/../../.github/workflows/deploy.yml",  # reach repo internals
+    "a/b/c/../../../../root.md",      # deep nested traversal to repo root
+    "..",                             # bare parent
+    "templates/..",                   # parent via subdir
 ])
 def test_escapes_are_rejected(bad):
     with pytest.raises(PathSafetyError):
         resolve_playbook_path("outbound-sales", bad)
+
+
+def test_deeply_nested_valid_path_allowed():
+    assert resolve_playbook_path("outbound-sales", "references/deep/notes.md") \
+        == "outbound-sales/references/deep/notes.md"
 
 
 def test_empty_request_rejected():
