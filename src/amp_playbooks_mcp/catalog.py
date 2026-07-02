@@ -33,5 +33,6 @@ def build_playbook_tools(
                 return result
             return _tool
         fn = _make(pb)
-        tools.append(Tool.from_function(fn, name=pb.name, description=pb.description))
+        tools.append(Tool.from_function(
+            fn, name=pb.name, title=pb.title, description=pb.description))
     return tools

@@ -16,6 +16,15 @@ class Playbook:
     repo: str
     path: str
     ref: str = "main"
+    title: str | None = None
+
+
+@dataclass(frozen=True)
+class ServerConfig:
+    name: str = "Playbooks"
+    instructions: str | None = None
+    website_url: str | None = None
+    icon_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,8 +71,25 @@ def load_playbooks(path: str) -> list[Playbook]:
             repo=entry["repo"],
             path=entry["path"],
             ref=entry.get("ref", "main"),
+            title=entry.get("title"),
         ))
     return playbooks
+
+
+def load_server_config(path: str) -> ServerConfig:
+    """Load the optional top-level `server` branding block from playbooks.json."""
+    with open(path, "r", encoding="utf-8") as fh:
+        try:
+            data = json.load(fh)
+        except json.JSONDecodeError as exc:
+            raise ConfigError(f"playbooks.json is not valid JSON: {exc}") from exc
+    server = data.get("server") or {}
+    return ServerConfig(
+        name=server.get("name", "Playbooks"),
+        instructions=server.get("instructions"),
+        website_url=server.get("website_url"),
+        icon_url=server.get("icon_url"),
+    )
 
 
 def _require(env: Mapping[str, str], key: str) -> str:

@@ -4,6 +4,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY src ./src
 COPY playbooks.json ./
+COPY assets ./assets
 ENV PYTHONPATH=/app/src
 ENV PORT=8000
 EXPOSE 8000
