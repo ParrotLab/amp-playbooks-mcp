@@ -358,9 +358,10 @@ PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.server   # run server (need
 docker build -t amp-playbooks-mcp .   # build the deploy image
 ```
 
-Design spec and implementation plan live under
-[`docs/superpowers/`](docs/superpowers/). Architecture and decisions are in
-[`docs/architecture.md`](docs/architecture.md).
+Architecture and decisions are in
+[`docs/architecture.md`](docs/architecture.md); the product narrative and gating
+seam are in
+[`docs/skills-as-an-mcp-product.md`](docs/skills-as-an-mcp-product.md).
 
 ## License
 
