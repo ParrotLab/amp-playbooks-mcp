@@ -64,7 +64,17 @@ def build_server(
     )
 
     # Serve the logo from the repo (public, no auth) so clients can fetch it.
-    logo_file = Path(os.environ.get("LOGO_FILE", "assets/logo.svg"))
+    # Prefer an explicit LOGO_FILE, else a PNG, else the SVG placeholder.
+    def _resolve_logo_file() -> Path:
+        explicit = os.environ.get("LOGO_FILE")
+        if explicit:
+            return Path(explicit)
+        for candidate in ("assets/logo.png", "assets/logo.svg"):
+            if Path(candidate).is_file():
+                return Path(candidate)
+        return Path("assets/logo.svg")
+
+    logo_file = _resolve_logo_file()
 
     @mcp.custom_route("/logo", methods=["GET"])
     async def _logo(request):  # noqa: ANN001
