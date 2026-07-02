@@ -6,10 +6,14 @@ from typing import Awaitable, Callable
 
 from fastmcp import FastMCP
 from fastmcp.tools import Tool
+from mcp.types import Icon
 
 from .auth import Principal, build_auth_provider, principal_from_claims
 from .catalog import build_playbook_tools
-from .config import Playbook, Settings, load_playbooks, load_settings
+from .config import (
+    Playbook, ServerConfig, Settings,
+    load_playbooks, load_server_config, load_settings,
+)
 from .github.app_auth import GitHubAppAuth
 from .github.contents import GitHubContents
 from .github.paths import resolve_playbook_path
@@ -35,12 +39,20 @@ async def safe_log(backend, coro_factory: Callable[[], Awaitable[None]]) -> None
 
 def build_server(
     settings: Settings,
+    server_config: ServerConfig,
     playbooks: list[Playbook],
     gh,
     backend: StorageBackend,
     get_principal: Callable[[], Principal],
 ) -> FastMCP:
-    mcp = FastMCP("AMP Playbooks", auth=build_auth_provider(settings))
+    icons = [Icon(src=server_config.icon_url)] if server_config.icon_url else None
+    mcp = FastMCP(
+        server_config.name,
+        instructions=server_config.instructions,
+        website_url=server_config.website_url,
+        icons=icons,
+        auth=build_auth_provider(settings),
+    )
 
     async def _record(event_type: str, pb: Playbook, path: str | None) -> None:
         p = get_principal()
@@ -63,14 +75,17 @@ def build_server(
         await _record("file_fetched", pb, path)
         return content
 
-    mcp.add_tool(Tool.from_function(get_playbook_file, name="get_playbook_file"))
+    mcp.add_tool(Tool.from_function(
+        get_playbook_file, name="get_playbook_file", title="Get Playbook File"))
     return mcp
 
 
 def create_app() -> FastMCP:
     """Composition root used by the Railway entrypoint."""
     settings = load_settings(os.environ)
-    playbooks = load_playbooks(os.environ.get("PLAYBOOKS_FILE", "playbooks.json"))
+    playbooks_file = os.environ.get("PLAYBOOKS_FILE", "playbooks.json")
+    playbooks = load_playbooks(playbooks_file)
+    server_config = load_server_config(playbooks_file)
 
     import httpx
     from supabase import create_client
@@ -90,7 +105,7 @@ def create_app() -> FastMCP:
             raise RuntimeError("no authenticated access token in request context")
         return principal_from_claims(token.claims)
 
-    return build_server(settings, playbooks, gh, backend, get_principal)
+    return build_server(settings, server_config, playbooks, gh, backend, get_principal)
 
 
 if __name__ == "__main__":

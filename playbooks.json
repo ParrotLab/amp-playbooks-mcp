@@ -1,7 +1,14 @@
 {
+  "server": {
+    "name": "AMP Playbooks",
+    "instructions": "AMP Playbooks brings AI Momentum Protocols' playbooks (skills) into the flow of your Claude conversations. Each tool exposes a complete, versioned playbook: call it to load the playbook's instructions plus a listing of its supporting files, then use Get Playbook File to pull specific templates or references on demand. Use these when you want to apply an AMP methodology to your work without leaving the chat.",
+    "website_url": "https://www.theaiexchange.com",
+    "icon_url": null
+  },
   "playbooks": [
     {
       "name": "drafting-pb-playbook",
+      "title": "Drafting Playbook",
       "description": "Generate complete skill modules (playbooks) from user-provided context, conversations, or example workflows. Use when the user wants to create a new skill/playbook, has reference material (chat logs, process descriptions, examples) to work from, or says 'create a playbook for...', 'turn this into a skill', or 'help me playbook this'. Produces the full SKILL.md and any needed reference files.",
       "repo": "ParrotLab/aiops_system",
       "path": ".claude/skills/drafting-pb-playbook",
