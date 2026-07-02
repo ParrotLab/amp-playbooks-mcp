@@ -59,7 +59,7 @@ body{margin:0;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;
   min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.5}
 .wrap{max-width:760px;margin:0 auto;padding:60px 24px 72px}
 .brandrow{display:flex;align-items:center;margin-bottom:52px}
-.brandrow img{height:38px;width:auto;display:block}
+.brandrow img{height:30px;width:auto;display:block}
 .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--lilac);font-weight:600;margin-bottom:18px}
 h1{font-size:clamp(38px,6.6vw,62px);line-height:1.03;margin:0 0 20px;font-weight:800;letter-spacing:-.02em}
 h1 em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;color:var(--lilac)}
@@ -159,7 +159,7 @@ def build_server(
         return FileResponse(str(logo_file), media_type=media or "application/octet-stream")
 
     # Wordmark (logo + name lockup) served for the landing page header.
-    wordmark_file = Path(os.environ.get("WORDMARK_FILE", "assets/logo-wordmark-light.png"))
+    wordmark_file = Path(os.environ.get("WORDMARK_FILE", "assets/logo-light-full-name.svg"))
 
     @mcp.custom_route("/wordmark", methods=["GET"])
     async def _wordmark(request):  # noqa: ANN001
