@@ -1,0 +1,6 @@
+[build]
+builder = "dockerfile"
+
+[deploy]
+startCommand = "python -m amp_playbooks_mcp.server"
+restartPolicyType = "on_failure"
