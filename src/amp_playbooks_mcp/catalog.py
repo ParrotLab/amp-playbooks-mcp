@@ -3,10 +3,16 @@ from __future__ import annotations
 from typing import Annotated, Awaitable, Callable
 
 from fastmcp.tools import Tool
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from .config import Playbook
 from .github.paths import resolve_playbook_path
+
+# Playbook tools only read GitHub content — never mutate. readOnlyHint groups
+# them under "Read-only tools" in clients; openWorldHint reflects the external
+# GitHub fetch.
+_READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 
 _PATH_DESC = (
     "Optional. Relative path to a file within this playbook — one of the paths "
@@ -71,5 +77,6 @@ def build_playbook_tools(
             return _tool
         fn = _make(pb)
         tools.append(Tool.from_function(
-            fn, name=pb.name, title=pb.title, description=pb.description))
+            fn, name=pb.name, title=pb.title, description=pb.description,
+            annotations=_READ_ONLY))
     return tools
