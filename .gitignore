@@ -222,3 +222,5 @@ __marimo__/
 
 # Claude worktrees
 .claude/worktrees
+# Local-only design spec/plan (kept out of version control)
+docs/superpowers/
