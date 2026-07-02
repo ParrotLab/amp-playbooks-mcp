@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MCPs
+.mcp.json
+
+# Claude worktrees
+.claude/worktrees
