@@ -23,6 +23,33 @@ def test_load_playbooks_rejects_missing_field(tmp_path):
         load_playbooks(str(p))
 
 
+def test_load_playbooks_allows_bundled_playbook_without_repo(tmp_path):
+    """A playbook with no `repo` is a bundled/local playbook (repo is None)."""
+    p = tmp_path / "playbooks.json"
+    p.write_text(json.dumps({"playbooks": [
+        {"name": "spotter", "description": "Spot work.",
+         "path": "playbooks/spotter"}
+    ]}))
+    result = load_playbooks(str(p))
+    assert result == [Playbook(name="spotter", description="Spot work.",
+                               path="playbooks/spotter")]
+    assert result[0].repo is None
+    assert result[0].is_local is True
+
+
+def test_load_settings_optional_github_app_absent():
+    """GitHub App env vars are optional (bundled-only server needs none)."""
+    env = {
+        "WORKOS_AUTHKIT_DOMAIN": "https://x.authkit.app",
+        "WORKOS_CLIENT_ID": "client_123",
+        "SUPABASE_URL": "https://x.supabase.co",
+        "SUPABASE_SERVICE_KEY": "svc",
+    }
+    s = load_settings(env)
+    assert s.github_app_id is None
+    assert s.has_github_app is False
+
+
 def test_load_settings_reads_env():
     env = {
         "WORKOS_AUTHKIT_DOMAIN": "https://x.authkit.app",

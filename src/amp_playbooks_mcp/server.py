@@ -14,11 +14,12 @@ from starlette.responses import FileResponse, HTMLResponse, Response
 from .auth import Principal, build_auth_provider, principal_from_claims
 from .catalog import build_playbook_tools
 from .config import (
-    Playbook, ServerConfig, Settings,
+    ConfigError, Playbook, ServerConfig, Settings,
     load_playbooks, load_server_config, load_settings,
 )
 from .github.app_auth import GitHubAppAuth
 from .github.contents import GitHubContents
+from .local.contents import LocalContents
 from .storage.base import StorageBackend, UsageEvent, User
 from .storage.supabase import SupabaseBackend
 
@@ -131,7 +132,7 @@ def build_server(
     settings: Settings,
     server_config: ServerConfig,
     playbooks: list[Playbook],
-    gh,
+    reader_for: Callable[[Playbook], object],
     backend: StorageBackend,
     get_principal: Callable[[], Principal],
 ) -> FastMCP:
@@ -215,7 +216,7 @@ def build_server(
             workos_id=p.workos_id, email=p.email, event_type=event_type,
             playbook=pb.name, path=path, ref=pb.ref)))
 
-    for tool in build_playbook_tools(playbooks, gh, _on_use):
+    for tool in build_playbook_tools(playbooks, reader_for, _on_use):
         mcp.add_tool(tool)
     return mcp
 
@@ -231,11 +232,30 @@ def create_app() -> FastMCP:
     from supabase import create_client
     from fastmcp.server.dependencies import get_access_token
 
-    api = httpx.AsyncClient(base_url="https://api.github.com")
-    app_auth = GitHubAppAuth(settings.github_app_id,
-                             settings.github_app_installation_id,
-                             settings.github_app_private_key_b64, api)
-    gh = GitHubContents(app_auth, api, cache_ttl_seconds=settings.cache_ttl_seconds)
+    # Bundled playbooks (no `repo`) read from disk; `repo`-backed ones need the
+    # GitHub App. Only stand up the GitHub reader when a playbook actually uses
+    # it — a fully-bundled server needs no GitHub App at all.
+    local = LocalContents(base_dir=os.environ.get("PLAYBOOKS_BASE_DIR", "."))
+    needs_github = any(not pb.is_local for pb in playbooks)
+    gh = None
+    if needs_github:
+        if not settings.has_github_app:
+            raise ConfigError(
+                "A playbook has a `repo` (separate mode), which needs the "
+                "GitHub App env vars: GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID, "
+                "GITHUB_APP_PRIVATE_KEY. Set them, or remove `repo` to bundle "
+                "the playbook in this repo instead."
+            )
+        api = httpx.AsyncClient(base_url="https://api.github.com")
+        app_auth = GitHubAppAuth(settings.github_app_id,
+                                 settings.github_app_installation_id,
+                                 settings.github_app_private_key_b64, api)
+        gh = GitHubContents(app_auth, api,
+                            cache_ttl_seconds=settings.cache_ttl_seconds)
+
+    def reader_for(pb: Playbook):
+        return local if pb.is_local else gh
+
     supabase = create_client(settings.supabase_url, settings.supabase_service_key)
     backend = SupabaseBackend(supabase)
 
@@ -245,7 +265,8 @@ def create_app() -> FastMCP:
             raise RuntimeError("no authenticated access token in request context")
         return principal_from_claims(token.claims)
 
-    return build_server(settings, server_config, playbooks, gh, backend, get_principal)
+    return build_server(settings, server_config, playbooks, reader_for,
+                        backend, get_principal)
 
 
 if __name__ == "__main__":

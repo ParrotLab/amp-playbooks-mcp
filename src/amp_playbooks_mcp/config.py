@@ -13,10 +13,18 @@ class ConfigError(Exception):
 class Playbook:
     name: str
     description: str
-    repo: str
     path: str
+    # repo is optional: when set, the playbook is fetched from that GitHub repo
+    # via the GitHub App ("separate" mode); when omitted, the playbook is read
+    # from this repo's own files on disk ("bundled" mode — no GitHub App needed).
+    repo: str | None = None
     ref: str = "main"
     title: str | None = None
+
+    @property
+    def is_local(self) -> bool:
+        """True when this playbook is bundled in-repo (no `repo` configured)."""
+        return not self.repo
 
 
 @dataclass(frozen=True)
@@ -31,17 +39,25 @@ class ServerConfig:
 class Settings:
     workos_authkit_domain: str
     workos_client_id: str
-    github_app_id: str
-    github_app_installation_id: str
-    github_app_private_key_b64: str
     supabase_url: str
     supabase_service_key: str
+    # GitHub App settings are optional — only needed when a playbook has a `repo`
+    # (the "separate" mode). A fully-bundled server never needs them.
+    github_app_id: str | None = None
+    github_app_installation_id: str | None = None
+    github_app_private_key_b64: str | None = None
     server_base_url: str = "http://localhost:8000"
     storage_backend: str = "supabase"
     cache_ttl_seconds: int = 60
 
+    @property
+    def has_github_app(self) -> bool:
+        return bool(self.github_app_id
+                    and self.github_app_installation_id
+                    and self.github_app_private_key_b64)
 
-_REQUIRED_PLAYBOOK_FIELDS = ("name", "description", "repo", "path")
+
+_REQUIRED_PLAYBOOK_FIELDS = ("name", "description", "path")
 
 
 def load_playbooks(path: str) -> list[Playbook]:
@@ -68,8 +84,8 @@ def load_playbooks(path: str) -> list[Playbook]:
         playbooks.append(Playbook(
             name=name,
             description=entry["description"],
-            repo=entry["repo"],
             path=entry["path"],
+            repo=entry.get("repo"),
             ref=entry.get("ref", "main"),
             title=entry.get("title"),
         ))
@@ -103,11 +119,12 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     return Settings(
         workos_authkit_domain=_require(env, "WORKOS_AUTHKIT_DOMAIN"),
         workos_client_id=_require(env, "WORKOS_CLIENT_ID"),
-        github_app_id=_require(env, "GITHUB_APP_ID"),
-        github_app_installation_id=_require(env, "GITHUB_APP_INSTALLATION_ID"),
-        github_app_private_key_b64=_require(env, "GITHUB_APP_PRIVATE_KEY"),
         supabase_url=_require(env, "SUPABASE_URL"),
         supabase_service_key=_require(env, "SUPABASE_SERVICE_KEY"),
+        # Optional — only consumed when a playbook uses a GitHub `repo`.
+        github_app_id=env.get("GITHUB_APP_ID") or None,
+        github_app_installation_id=env.get("GITHUB_APP_INSTALLATION_ID") or None,
+        github_app_private_key_b64=env.get("GITHUB_APP_PRIVATE_KEY") or None,
         server_base_url=env.get("SERVER_BASE_URL", "http://localhost:8000"),
         storage_backend=env.get("STORAGE_BACKEND", "supabase"),
         cache_ttl_seconds=int(env.get("CACHE_TTL_SECONDS", "60")),
