@@ -49,12 +49,19 @@ class Settings:
     server_base_url: str = "http://localhost:8000"
     storage_backend: str = "supabase"
     cache_ttl_seconds: int = 60
+    # Optional access gate. Empty = open (any valid login works). Non-empty =
+    # only these emails may run playbooks — the seam for gating/charging.
+    allowed_emails: frozenset[str] = frozenset()
 
     @property
     def has_github_app(self) -> bool:
         return bool(self.github_app_id
                     and self.github_app_installation_id
                     and self.github_app_private_key_b64)
+
+    @property
+    def gating_enabled(self) -> bool:
+        return bool(self.allowed_emails)
 
 
 _REQUIRED_PLAYBOOK_FIELDS = ("name", "description", "path")
@@ -128,4 +135,11 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         server_base_url=env.get("SERVER_BASE_URL", "http://localhost:8000"),
         storage_backend=env.get("STORAGE_BACKEND", "supabase"),
         cache_ttl_seconds=int(env.get("CACHE_TTL_SECONDS", "60")),
+        allowed_emails=_parse_emails(env.get("ALLOWED_EMAILS", "")),
     )
+
+
+def _parse_emails(raw: str) -> frozenset[str]:
+    """Parse ALLOWED_EMAILS — comma/newline-separated, case-insensitive."""
+    parts = raw.replace("\n", ",").split(",")
+    return frozenset(p.strip().lower() for p in parts if p.strip())

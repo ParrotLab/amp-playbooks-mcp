@@ -115,3 +115,28 @@ async def test_run_tool_rejecting_path_does_not_log():
     with pytest.raises(PathSafetyError):
         await run_playbook_tool(_CaptureGH(), PB, "../escape.md", on_use)
     assert events == []
+
+
+# --- gating seam ------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_authorize_denies_before_fetch_or_log():
+    events = []
+    async def on_use(pb, path):
+        events.append(path)
+    async def deny():
+        raise PermissionError("not allowed")
+    with pytest.raises(PermissionError):
+        await run_playbook_tool(_FakeGH(), PB, "", on_use, authorize=deny)
+    assert events == []  # denied before any content fetch or usage log
+
+
+@pytest.mark.asyncio
+async def test_authorize_allows_then_returns_overview():
+    events = []
+    async def on_use(pb, path):
+        events.append((pb.name, path))
+    async def allow(): ...
+    out = await run_playbook_tool(_FakeGH(), PB, "", on_use, authorize=allow)
+    assert "contents of sales/SKILL.md" in out
+    assert events == [("sales", None)]
