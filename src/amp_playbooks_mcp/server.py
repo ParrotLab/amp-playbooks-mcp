@@ -9,7 +9,7 @@ from typing import Awaitable, Callable
 
 from fastmcp import FastMCP
 from mcp.types import Icon
-from starlette.responses import FileResponse, HTMLResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from .auth import Principal, build_auth_provider, principal_from_claims
 from .catalog import build_playbook_tools
@@ -206,6 +206,22 @@ def build_server(
     @mcp.custom_route("/", methods=["GET"])
     async def _home(request):  # noqa: ANN001
         return HTMLResponse(_render_landing(server_config, playbooks, mcp_url))
+
+    # Unauthenticated liveness/health check (handy for Railway + a quick "is it
+    # up and what mode is it in" probe without connecting an MCP client).
+    local_count = sum(1 for pb in playbooks if pb.is_local)
+    remote_count = len(playbooks) - local_count
+    mode = ("bundled" if remote_count == 0
+            else "separate" if local_count == 0 else "mixed")
+
+    @mcp.custom_route("/health", methods=["GET"])
+    async def _health(request):  # noqa: ANN001
+        return JSONResponse({
+            "status": "ok",
+            "playbooks": len(playbooks),
+            "mode": mode,
+            "mcp_url": mcp_url,
+        })
 
     async def _on_use(pb: Playbook, path: str | None) -> None:
         event_type = "file_fetched" if path else "playbook_opened"
