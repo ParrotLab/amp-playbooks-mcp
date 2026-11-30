@@ -49,9 +49,14 @@ class Settings:
     server_base_url: str = "http://localhost:8000"
     storage_backend: str = "supabase"
     cache_ttl_seconds: int = 60
-    # Optional access gate. Empty = open (any valid login works). Non-empty =
-    # only these emails may run playbooks — the seam for gating/charging.
+    # Optional access gate. Two independent, combinable sources:
+    #  - allowed_emails: a static list from the ALLOWED_EMAILS env var.
+    #  - gate_via_supabase: also consult the `allowed_emails` DB table (editable
+    #    without a redeploy).
+    # Both empty/off = open (any valid login works). When either is on, a caller
+    # is allowed if their email is in EITHER source.
     allowed_emails: frozenset[str] = frozenset()
+    gate_via_supabase: bool = False
 
     @property
     def has_github_app(self) -> bool:
@@ -61,7 +66,7 @@ class Settings:
 
     @property
     def gating_enabled(self) -> bool:
-        return bool(self.allowed_emails)
+        return bool(self.allowed_emails) or self.gate_via_supabase
 
 
 _REQUIRED_PLAYBOOK_FIELDS = ("name", "description", "path")
@@ -136,7 +141,12 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         storage_backend=env.get("STORAGE_BACKEND", "supabase"),
         cache_ttl_seconds=int(env.get("CACHE_TTL_SECONDS", "60")),
         allowed_emails=_parse_emails(env.get("ALLOWED_EMAILS", "")),
+        gate_via_supabase=_is_truthy(env.get("GATE_VIA_SUPABASE", "")),
     )
+
+
+def _is_truthy(raw: str) -> bool:
+    return raw.strip().lower() in ("1", "true", "yes", "on")
 
 
 def _parse_emails(raw: str) -> frozenset[str]:

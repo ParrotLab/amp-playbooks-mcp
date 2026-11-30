@@ -62,6 +62,21 @@ def test_load_settings_parses_allowed_emails():
     assert s.allowed_emails == frozenset({"a@x.com", "b@x.com", "c@x.com"})
 
 
+def test_load_settings_gate_via_supabase_toggle():
+    base = {
+        "WORKOS_AUTHKIT_DOMAIN": "https://x.authkit.app",
+        "WORKOS_CLIENT_ID": "client_123",
+        "SUPABASE_URL": "https://x.supabase.co",
+        "SUPABASE_SERVICE_KEY": "svc",
+    }
+    assert load_settings(base).gate_via_supabase is False
+    s = load_settings({**base, "GATE_VIA_SUPABASE": "true"})
+    assert s.gate_via_supabase is True
+    # gating is enabled by the DB toggle alone, even with no ALLOWED_EMAILS
+    assert s.gating_enabled is True
+    assert s.allowed_emails == frozenset()
+
+
 def test_load_settings_optional_github_app_absent():
     """GitHub App env vars are optional (bundled-only server needs none)."""
     env = {

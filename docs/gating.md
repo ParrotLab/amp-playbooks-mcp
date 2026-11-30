@@ -3,19 +3,49 @@
 By default the server is **open**: anyone who signs in with a valid email can
 use the playbooks. That's ideal for a free/demo server.
 
-To **gate** access, set one environment variable to an allow-list of emails.
-Only those people can run the playbooks; everyone else is denied.
+There are **two ways** to keep the allow-list, and you can use either or both.
+A caller is allowed if their signed-in email is in **either** source; the check
+runs on every playbook call, before any content is returned. (Sign-in itself is
+handled by WorkOS — gating just decides whether that verified email is allowed.)
+
+### Route 1 — `ALLOWED_EMAILS` (simplest)
+
+A static list set as an environment variable:
 
 ```
 ALLOWED_EMAILS=alice@example.com, bob@example.com
 ```
 
-- **Unset or empty → open** (default; no change in behavior).
-- **Set → gated** — the server checks each caller's signed-in email against the
-  list on every playbook call, before any content is returned.
+- **Unset/empty → this route is off.**
+- Set it in Railway → **Variables** (or local `.env`). To add/remove someone,
+  edit the list and **redeploy**.
 
-Set it in Railway → **Variables** (or your local `.env`), then redeploy. To add
-or remove someone, edit the list and redeploy — it takes effect immediately.
+Best when the list is small and changes rarely.
+
+### Route 2 — `GATE_VIA_SUPABASE` (edit without redeploying)
+
+Turn on the database-managed list:
+
+```
+GATE_VIA_SUPABASE=true
+```
+
+The server then also checks the **`allowed_emails`** table (created by
+[`supabase/schema.sql`](../supabase/schema.sql)). Manage access with plain rows
+in the Supabase Table Editor — **no redeploy**:
+
+```sql
+-- grant access
+insert into allowed_emails (email, note) values ('carol@example.com', 'paid 2026-12');
+-- revoke access
+delete from allowed_emails where email = 'carol@example.com';
+```
+
+Best when the list changes often or you want to add people on the fly (e.g. right
+after someone pays).
+
+> **Using both?** Keep a couple of permanent admins in `ALLOWED_EMAILS` and run
+> day-to-day access through the Supabase table. Allowed = in either one.
 
 ## How to “charge” for access
 

@@ -83,6 +83,17 @@ def run_checks(env: Mapping[str, str], *, base_dir: str = ".") -> list[Check]:
     else:
         checks.append(Check("ok", "GitHub App", "not needed — all playbooks are bundled"))
 
+    # --- gating status ------------------------------------------------------
+    if not settings.gating_enabled:
+        checks.append(Check("ok", "gating", "OFF — open to anyone who signs in"))
+    else:
+        sources = []
+        if settings.allowed_emails:
+            sources.append(f"ALLOWED_EMAILS ({len(settings.allowed_emails)} email(s))")
+        if settings.gate_via_supabase:
+            sources.append("Supabase allowed_emails table")
+        checks.append(Check("ok", "gating", "ON via " + " + ".join(sources)))
+
     # --- the resource-indicator string (the #1 footgun) ---------------------
     mcp_url = settings.server_base_url.rstrip("/") + "/mcp"
     if settings.server_base_url.startswith("http://localhost"):

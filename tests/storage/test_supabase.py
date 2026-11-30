@@ -46,3 +46,36 @@ async def test_log_event_inserts():
     ops = [e for e in client.log if e[0] != "table"]
     assert ops[0][0] == ("insert", None)
     assert ops[0][1]["event_type"] == "playbook_opened"
+
+
+# --- is_allowed (DB-managed gating) -----------------------------------------
+
+class _AllowListTable:
+    """Fake query chain: returns a row only for emails in `allowed`."""
+    def __init__(self, allowed):
+        self._allowed = allowed
+        self._email = None
+    def select(self, *_a, **_k): return self
+    def eq(self, _col, value): self._email = value; return self
+    def limit(self, _n): return self
+    def execute(self):
+        return {"data": [{"email": self._email}] if self._email in self._allowed else []}
+
+
+class _AllowListClient:
+    def __init__(self, allowed): self._allowed = allowed
+    def table(self, _name): return _AllowListTable(self._allowed)
+
+
+@pytest.mark.asyncio
+async def test_is_allowed_true_for_listed_email():
+    backend = SupabaseBackend(_AllowListClient({"a@b.com"}))
+    assert await backend.is_allowed("a@b.com") is True
+
+
+@pytest.mark.asyncio
+async def test_is_allowed_false_for_unlisted_and_is_case_insensitive():
+    backend = SupabaseBackend(_AllowListClient({"a@b.com"}))
+    assert await backend.is_allowed("nope@b.com") is False
+    # query lowercases the email before matching
+    assert await backend.is_allowed("A@B.com") is True

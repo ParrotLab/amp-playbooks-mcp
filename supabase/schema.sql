@@ -24,6 +24,15 @@ create table if not exists usage_events (
 create index if not exists usage_events_workos_id_idx on usage_events (workos_id);
 create index if not exists usage_events_created_at_idx on usage_events (created_at);
 
+-- Optional access gate managed in the database (no redeploy to change the list).
+-- Only consulted when GATE_VIA_SUPABASE=true. Add a row to grant access, delete
+-- it to revoke. Emails are stored lowercase.
+create table if not exists allowed_emails (
+  email        text primary key,
+  note         text,
+  created_at   timestamptz not null default now()
+);
+
 create or replace function set_updated_at() returns trigger as $$
 begin
   new.updated_at = now();

@@ -232,15 +232,20 @@ def build_server(
             workos_id=p.workos_id, email=p.email, event_type=event_type,
             playbook=pb.name, path=path, ref=pb.ref)))
 
-    # Optional access gate (OFF unless ALLOWED_EMAILS is set). When on, every
-    # tool call checks the authenticated email against the allow-list first.
+    # Optional access gate (OFF unless ALLOWED_EMAILS or GATE_VIA_SUPABASE is
+    # set). When on, every tool call checks the authenticated email against the
+    # configured source(s) first — allowed if present in EITHER.
     authorize = None
     if settings.gating_enabled:
         async def authorize() -> None:  # noqa: F811
             p = get_principal()
-            if p.email.lower() not in settings.allowed_emails:
-                raise PermissionError(
-                    f"{p.email} is not on the access list for this server.")
+            email = p.email.lower()
+            if email in settings.allowed_emails:
+                return
+            if settings.gate_via_supabase and await backend.is_allowed(email):
+                return
+            raise PermissionError(
+                f"{p.email} is not on the access list for this server.")
 
     for tool in build_playbook_tools(playbooks, reader_for, _on_use, authorize):
         mcp.add_tool(tool)
