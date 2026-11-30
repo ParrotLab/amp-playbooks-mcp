@@ -12,23 +12,33 @@ step-by-step setup, see the [README](../README.md).
 
 ## 1. What this framework is
 
-A single FastMCP (Python) server that exposes GitHub-versioned Claude Skills
-("playbooks") as authenticated MCP tools, capturing identity and usage — without
-handing over the source files.
+A single FastMCP (Python) server that exposes Claude Skills ("playbooks") as
+authenticated MCP tools, capturing identity and usage — without handing over the
+source files.
 
 The guiding principle is **config over code**: everything organization-specific
 lives in `playbooks.json` and environment variables; the code is generic. A new
-adopter forks the repo, edits config, brings their own accounts, and deploys —
+adopter copies the repo, edits config, brings their own accounts, and deploys —
 no code changes for the common case.
+
+**Two playbook sources, same tool contract.** A playbook with no `repo` in
+`playbooks.json` is **bundled** — read from this repo's own files on disk
+(`LocalContents`), needing no GitHub access. A playbook with a `repo` is fetched
+from GitHub via a GitHub App (`GitHubContents`). A per-playbook resolver
+(`server.reader_for`) picks the reader; the two share one interface, so the
+catalog is source-agnostic and a server can mix both. The GitHub App is only
+constructed when some playbook actually uses a repo — a fully-bundled server
+needs none.
 
 ```
 Learner's Claude ──MCP/OAuth──▶  FastMCP server (Railway)
                                    │
     ┌──────────────────────────────┼───────────────────────────┐
     ▼                              ▼                            ▼
-WorkOS AuthKit            GitHub App (Contents)         Supabase (Postgres)
-(identity: email)        org repos, per-playbook ref    users, usage_events
-                         → SKILL.md + file tree         (StorageBackend iface)
+WorkOS AuthKit     playbook source (per playbook):      Supabase (Postgres)
+(identity: email)  • bundled → LocalContents (disk)     users, usage_events
+                   • repo    → GitHub App (Contents)     (StorageBackend iface)
+                   → SKILL.md + file tree
 ```
 
 ---

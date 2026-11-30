@@ -186,15 +186,18 @@ only changes packaging — the login/callback story is identical.)
 
 ---
 
-## 5. The gating seam (turning this into a paid product)
+## 5. Gating (turning this into a paid product)
 
-v1 never rejects a valid login. To gate/charge, add an entitlement check in
-**`server.py`**, in `build_server._on_use` (or in `catalog.run_playbook_tool`,
-before returning content). You already have the authenticated `Principal`
-(email, WorkOS id) at that point — look up the user's plan (in Supabase, Stripe,
-or your billing system) and raise/deny if they lack
-access. Because identity is captured on every call, the enforcement point and the
-identity are already colocated; gating is an addition, not a refactor.
+By default the server never rejects a valid login. Gating now ships as a
+built-in, **off-by-default** toggle: set `ALLOWED_EMAILS` to an allow-list and
+only those emails may run playbooks. The allow-list doubles as a paywall — sell
+access, add the buyer's email, redeploy. See [`gating.md`](gating.md).
+
+Under the hood it's a single async `authorize()` seam in
+`server.build_server`, run before any content is returned. To tie access to a
+live billing system instead of a static list, swap that check for a lookup
+against your source of truth (Stripe, Supabase, …) — identity (the verified
+email) is already available there, so it's an addition, not a refactor.
 
 ---
 
@@ -208,4 +211,4 @@ identity are already colocated; gating is an addition, not a refactor.
   `playbooks.json`.
 - **Admin dashboard** — surface `usage_events` (most-used playbooks, active
   learners) without querying Postgres directly.
-- **Gating / billing** — implement §5 against a real entitlement source.
+- **Billing integration** — tie the gating seam (now shipped as `ALLOWED_EMAILS`, §5) to a live entitlement source (Stripe, etc.) instead of a static list.
