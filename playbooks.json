@@ -3,7 +3,16 @@
     "name": "AMP Playbooks",
     "instructions": "AMP Playbooks brings AI Momentum Protocols' playbooks (skills) into the flow of your Claude conversations. Each tool is a complete, versioned playbook: call it with no arguments to load the playbook's instructions plus a list of its supporting files, then call the same playbook with a file path to pull a specific template or reference. Use these when you want to apply an AMP methodology to your work without leaving the chat.",
     "website_url": "https://runonamp.com",
-    "icon_url": "/logo"
+    "icon_url": "/logo",
+    "eyebrow": "Playbooks · MCP Server",
+    "headline": "Your team has the tools. Now give them the *system*.",
+    "tagline": "This is the Model Context Protocol server for AMP's playbooks. Connect it to Claude and our field-tested methodologies show up as tools you can run right inside your chat — no files to manage.",
+    "cta_label": "Learn more about AMP",
+    "footer": "For members of AMP programs · © AI Momentum Protocols",
+    "theme": {
+      "background": "#2b0833",
+      "accent": "#c99bf7"
+    }
   },
   "playbooks": [
     {

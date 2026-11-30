@@ -36,6 +36,16 @@ class ServerConfig:
     instructions: str | None = None
     website_url: str | None = None
     icon_url: str | None = None
+    # Landing-page copy (all optional; sensible generic defaults are applied at
+    # render time so an un-customized deploy never shows another brand's text).
+    eyebrow: str | None = None
+    headline: str | None = None          # wrap a word in *asterisks* for the italic accent
+    tagline: str | None = None
+    cta_label: str | None = None
+    footer: str | None = None
+    # Landing-page theme — just two colors; everything else is derived.
+    background: str | None = None        # base (dark) color for the gradient
+    accent: str | None = None            # highlight color (eyebrow, accent word, labels)
 
 
 @dataclass(frozen=True)
@@ -117,11 +127,19 @@ def load_server_config(path: str) -> ServerConfig:
         except json.JSONDecodeError as exc:
             raise ConfigError(f"playbooks.json is not valid JSON: {exc}") from exc
     server = data.get("server") or {}
+    theme = server.get("theme") or {}
     return ServerConfig(
         name=server.get("name", "Playbooks"),
         instructions=server.get("instructions"),
         website_url=server.get("website_url"),
         icon_url=server.get("icon_url"),
+        eyebrow=server.get("eyebrow"),
+        headline=server.get("headline"),
+        tagline=server.get("tagline"),
+        cta_label=server.get("cta_label"),
+        footer=server.get("footer"),
+        background=theme.get("background"),
+        accent=theme.get("accent"),
     )
 
 

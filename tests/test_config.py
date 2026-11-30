@@ -1,8 +1,34 @@
 import json
 import pytest
 from amp_playbooks_mcp.config import (
-    Playbook, load_playbooks, load_settings, ConfigError,
+    Playbook, load_playbooks, load_settings, load_server_config, ConfigError,
 )
+
+
+def test_load_server_config_parses_copy_and_theme(tmp_path):
+    p = tmp_path / "playbooks.json"
+    p.write_text(json.dumps({
+        "server": {
+            "name": "Acme", "website_url": "https://acme.com",
+            "eyebrow": "Acme · MCP", "headline": "Ship your *process*.",
+            "tagline": "t", "cta_label": "Visit", "footer": "© Acme",
+            "theme": {"background": "#101828", "accent": "#88aaff"},
+        },
+        "playbooks": [],
+    }))
+    sc = load_server_config(str(p))
+    assert sc.name == "Acme"
+    assert sc.headline == "Ship your *process*."
+    assert sc.footer == "© Acme"
+    assert sc.background == "#101828"
+    assert sc.accent == "#88aaff"
+
+
+def test_load_server_config_defaults_are_none_when_absent(tmp_path):
+    p = tmp_path / "playbooks.json"
+    p.write_text(json.dumps({"server": {"name": "Bare"}, "playbooks": []}))
+    sc = load_server_config(str(p))
+    assert sc.headline is None and sc.background is None and sc.accent is None
 
 
 def test_load_playbooks_parses_entries(tmp_path):
