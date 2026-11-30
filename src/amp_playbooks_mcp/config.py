@@ -20,6 +20,9 @@ class Playbook:
     repo: str | None = None
     ref: str = "main"
     title: str | None = None
+    # When gating is on, a `public` playbook stays open to anyone who signs in
+    # (listed + callable); non-public playbooks are gated to the allow-list.
+    public: bool = False
 
     @property
     def is_local(self) -> bool:
@@ -57,6 +60,7 @@ class Settings:
     # is allowed if their email is in EITHER source.
     allowed_emails: frozenset[str] = frozenset()
     gate_via_supabase: bool = False
+    allowed_emails_table: str = "allowed_emails"
 
     @property
     def has_github_app(self) -> bool:
@@ -100,6 +104,7 @@ def load_playbooks(path: str) -> list[Playbook]:
             repo=entry.get("repo"),
             ref=entry.get("ref", "main"),
             title=entry.get("title"),
+            public=bool(entry.get("public", False)),
         ))
     return playbooks
 
@@ -142,6 +147,7 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         cache_ttl_seconds=int(env.get("CACHE_TTL_SECONDS", "60")),
         allowed_emails=_parse_emails(env.get("ALLOWED_EMAILS", "")),
         gate_via_supabase=_is_truthy(env.get("GATE_VIA_SUPABASE", "")),
+        allowed_emails_table=env.get("ALLOWED_EMAILS_TABLE") or "allowed_emails",
     )
 
 

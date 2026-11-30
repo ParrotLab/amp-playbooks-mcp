@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Awaitable, Callable
 
 from fastmcp import FastMCP
+from fastmcp.server.middleware import Middleware
 from mcp.types import Icon
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
@@ -29,6 +30,32 @@ async def safe_log(backend, coro_factory: Callable[[], Awaitable[None]]) -> None
         await coro_factory()
     except Exception as exc:  # best-effort: never block content on logging
         print(f"[usage-log] failed: {exc}", file=sys.stderr)
+
+
+class GatingMiddleware(Middleware):
+    """Enforces access gating for BOTH the tool list and tool calls.
+
+    `allowed_for(name)` returns whether the current caller may use the playbook
+    tool `name`. Unauthorized playbooks are hidden from `list_tools` (so an
+    ungated user never even sees them) and rejected on `call_tool`.
+    """
+
+    def __init__(self, allowed_for: Callable[[str], Awaitable[bool]]) -> None:
+        self._allowed_for = allowed_for
+
+    async def on_list_tools(self, context, call_next):  # noqa: ANN001
+        tools = await call_next(context)
+        kept = []
+        for tool in tools:
+            if await self._allowed_for(tool.name):
+                kept.append(tool)
+        return kept
+
+    async def on_call_tool(self, context, call_next):  # noqa: ANN001
+        name = context.message.name
+        if not await self._allowed_for(name):
+            raise PermissionError(f"'{name}' is not available to you.")
+        return await call_next(context)
 
 
 _LANDING_TEMPLATE = """<!doctype html>
@@ -232,23 +259,33 @@ def build_server(
             workos_id=p.workos_id, email=p.email, event_type=event_type,
             playbook=pb.name, path=path, ref=pb.ref)))
 
-    # Optional access gate (OFF unless ALLOWED_EMAILS or GATE_VIA_SUPABASE is
-    # set). When on, every tool call checks the authenticated email against the
-    # configured source(s) first — allowed if present in EITHER.
-    authorize = None
-    if settings.gating_enabled:
-        async def authorize() -> None:  # noqa: F811
-            p = get_principal()
-            email = p.email.lower()
-            if email in settings.allowed_emails:
-                return
-            if settings.gate_via_supabase and await backend.is_allowed(email):
-                return
-            raise PermissionError(
-                f"{p.email} is not on the access list for this server.")
-
-    for tool in build_playbook_tools(playbooks, reader_for, _on_use, authorize):
+    for tool in build_playbook_tools(playbooks, reader_for, _on_use):
         mcp.add_tool(tool)
+
+    # Optional access gate (OFF unless ALLOWED_EMAILS or GATE_VIA_SUPABASE is
+    # set). A `public` playbook stays open even when gating is on; others are
+    # limited to the allow-list (email in ALLOWED_EMAILS OR in the Supabase
+    # table). Enforced via middleware so unauthorized playbooks are hidden from
+    # the tool list, not just blocked on call.
+    if settings.gating_enabled:
+        by_name = {pb.name: pb for pb in playbooks}
+
+        async def allowed_for(name: str) -> bool:
+            pb = by_name.get(name)
+            if pb is None or pb.public:
+                return True
+            try:
+                email = get_principal().email.lower()
+            except Exception:
+                return False  # no valid authenticated email → deny gated tools
+            if email in settings.allowed_emails:
+                return True
+            if settings.gate_via_supabase and await backend.is_allowed(email):
+                return True
+            return False
+
+        mcp.add_middleware(GatingMiddleware(allowed_for))
+
     return mcp
 
 
@@ -288,7 +325,7 @@ def create_app() -> FastMCP:
         return local if pb.is_local else gh
 
     supabase = create_client(settings.supabase_url, settings.supabase_service_key)
-    backend = SupabaseBackend(supabase)
+    backend = SupabaseBackend(supabase, allowed_emails_table=settings.allowed_emails_table)
 
     def get_principal() -> Principal:
         token = get_access_token()

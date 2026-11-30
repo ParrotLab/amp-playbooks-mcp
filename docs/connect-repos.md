@@ -37,6 +37,7 @@ present, it's fetched from GitHub; without it, it's read from this repo's files.
 | `repo` | — | `owner/repo` the playbook lives in. **Omit for a bundled playbook.** |
 | `path` | ✅ | Path to the playbook **folder** (must contain `SKILL.md`). |
 | `ref` | — | Branch, tag, or commit SHA (defaults to `main`). |
+| `public` | — | `true` keeps this playbook open even when gating is on (see [`gating.md`](gating.md)). |
 
 The folder must contain a `SKILL.md`; supporting files (`references/`, etc.) are
 listed and fetched on demand, confined to that folder.

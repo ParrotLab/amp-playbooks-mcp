@@ -63,8 +63,8 @@ class _AllowListTable:
 
 
 class _AllowListClient:
-    def __init__(self, allowed): self._allowed = allowed
-    def table(self, _name): return _AllowListTable(self._allowed)
+    def __init__(self, allowed): self._allowed = allowed; self.tables = []
+    def table(self, name): self.tables.append(name); return _AllowListTable(self._allowed)
 
 
 @pytest.mark.asyncio
@@ -79,3 +79,11 @@ async def test_is_allowed_false_for_unlisted_and_is_case_insensitive():
     assert await backend.is_allowed("nope@b.com") is False
     # query lowercases the email before matching
     assert await backend.is_allowed("A@B.com") is True
+
+
+@pytest.mark.asyncio
+async def test_is_allowed_uses_configured_table_name():
+    client = _AllowListClient({"a@b.com"})
+    backend = SupabaseBackend(client, allowed_emails_table="vip_members")
+    await backend.is_allowed("a@b.com")
+    assert client.tables == ["vip_members"]

@@ -23,6 +23,30 @@ def test_load_playbooks_rejects_missing_field(tmp_path):
         load_playbooks(str(p))
 
 
+def test_load_playbooks_parses_public_flag(tmp_path):
+    p = tmp_path / "playbooks.json"
+    p.write_text(json.dumps({"playbooks": [
+        {"name": "free", "description": "d", "path": "playbooks/free", "public": True},
+        {"name": "paid", "description": "d", "path": "playbooks/paid"},
+    ]}))
+    result = load_playbooks(str(p))
+    by_name = {pb.name: pb for pb in result}
+    assert by_name["free"].public is True
+    assert by_name["paid"].public is False  # defaults to gated
+
+
+def test_load_settings_allowed_emails_table_default_and_override():
+    base = {
+        "WORKOS_AUTHKIT_DOMAIN": "https://x.authkit.app",
+        "WORKOS_CLIENT_ID": "client_123",
+        "SUPABASE_URL": "https://x.supabase.co",
+        "SUPABASE_SERVICE_KEY": "svc",
+    }
+    assert load_settings(base).allowed_emails_table == "allowed_emails"
+    s = load_settings({**base, "ALLOWED_EMAILS_TABLE": "vip_members"})
+    assert s.allowed_emails_table == "vip_members"
+
+
 def test_load_playbooks_allows_bundled_playbook_without_repo(tmp_path):
     """A playbook with no `repo` is a bundled/local playbook (repo is None)."""
     p = tmp_path / "playbooks.json"

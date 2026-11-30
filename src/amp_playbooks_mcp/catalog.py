@@ -51,15 +51,12 @@ async def run_playbook_tool(
     pb: Playbook,
     path: str,
     on_use: Callable[[Playbook, str | None], Awaitable[None]],
-    authorize: Callable[[], Awaitable[None]] | None = None,
 ) -> str:
     """One playbook tool: no path -> overview; a path -> that file.
 
-    `authorize`, when provided, is awaited first and may raise to deny access
-    (the gating seam) — it runs before any content is fetched or returned.
+    Access gating (who may list/call which playbook) is enforced upstream by
+    the server's GatingMiddleware, not here.
     """
-    if authorize is not None:
-        await authorize()
     if path and path.strip():
         content = await fetch_playbook_file(reader, pb, path)
         await on_use(pb, path)
@@ -73,14 +70,12 @@ def build_playbook_tools(
     playbooks: list[Playbook],
     reader_for: Callable[[Playbook], object],
     on_use: Callable[[Playbook, str | None], Awaitable[None]],
-    authorize: Callable[[], Awaitable[None]] | None = None,
 ) -> list[Tool]:
     """Build one MCP tool per playbook.
 
     `reader_for(pb)` returns the content reader for that playbook — a local
     file reader for bundled playbooks, or the GitHub reader for `repo`-backed
     ones. Resolving per playbook is what lets one server mix both modes.
-    `authorize`, when provided, gates every tool call (see `run_playbook_tool`).
     """
     tools: list[Tool] = []
     for pb in playbooks:
@@ -89,7 +84,7 @@ def build_playbook_tools(
             async def _tool(
                 path: Annotated[str, Field(description=_PATH_DESC)] = "",
             ) -> str:
-                return await run_playbook_tool(reader, pb, path, on_use, authorize)
+                return await run_playbook_tool(reader, pb, path, on_use)
             return _tool
         fn = _make(pb)
         tools.append(Tool.from_function(

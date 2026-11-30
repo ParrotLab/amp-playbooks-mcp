@@ -47,6 +47,31 @@ after someone pays).
 > **Using both?** Keep a couple of permanent admins in `ALLOWED_EMAILS` and run
 > day-to-day access through the Supabase table. Allowed = in either one.
 
+> **Rename the table?** Set `ALLOWED_EMAILS_TABLE=your_table_name` (defaults to
+> `allowed_emails`) if you want it called something else.
+
+## Make some playbooks public even when gating is on
+
+Gating applies per playbook. Mark a playbook `"public": true` in `playbooks.json`
+and it stays open to **anyone who signs in**, even while your other playbooks are
+gated — perfect for a free "taster" that funnels people toward your paid ones.
+
+```json
+{ "name": "free-taster", "title": "Free Taster",
+  "description": "…", "path": "playbooks/free-taster", "public": true }
+```
+
+When gating is on, an unauthorized user **doesn't even see** the gated playbooks
+in their tool list — only the public ones show up. (The bundled demo,
+`playbook-spotter`, ships `public: true` for exactly this reason.)
+
+## How it's enforced
+
+Gating runs as a single `GatingMiddleware` on the server. It checks access on
+**both** the tool list (`list_tools`) and every tool call (`call_tool`), so an
+unauthorized caller never receives the gated tools — not just a blocked call.
+Public playbooks skip the check.
+
 ## How to “charge” for access
 
 You don't need a billing system baked into the server. The simplest model:
