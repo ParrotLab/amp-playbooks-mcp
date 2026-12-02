@@ -1,0 +1,59 @@
+# Working in this repo (for Claude Code)
+
+This is a **template**: a reusable MCP server that turns Claude Skills
+("playbooks") into an authenticated product. People connect it to Claude and run
+your methodologies as tools, without ever receiving the source files. It ships
+with one demo playbook ("Playbook Spotter") so it deploys and runs as-is.
+
+**Stack:** FastMCP (Python 3.11+) · WorkOS AuthKit (sign-in) · Supabase (identity
++ usage) · Railway (hosting). Playbooks live **inside this repo** (bundled, the
+default) or are pulled from other GitHub repos (the "separate" mode).
+
+## If the user is setting this up for the first time
+
+Most people want the no-code deploy path. Offer to walk them through
+[`QUICKSTART.md`](QUICKSTART.md) step by step — it's three web dashboards
+(Supabase → WorkOS → Railway), ~20 min. Don't dump the whole file at them; take
+it one numbered step at a time and wait for them to finish each.
+
+As you go, run the preflight to catch mistakes early (it prints the exact WorkOS
+resource-indicator string, the #1 cause of a broken login):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # once
+set -a && source .env && set +a                                           # load their filled .env
+PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.doctor --live
+```
+
+The two failure modes to watch for — surface them proactively:
+- **`invalid_token`** → the WorkOS MCP resource indicator must *exactly* equal
+  the server's `mcp_url` (copy it from `/health` or from `doctor`).
+- **`token has no email claim`** → the WorkOS JWT template (QUICKSTART step 3)
+  isn't emitting `email`; they must reconnect for a fresh token after fixing it.
+
+## If the user is customizing / developing
+
+- **Add a playbook:** create `playbooks/<name>/SKILL.md`, then add an entry to
+  [`playbooks.json`](playbooks.json) (no `repo` key = bundled). See QUICKSTART §7.
+- **Brand/landing page, gating, separate-repo mode:** `docs/branding.md`,
+  `docs/gating.md`, `docs/connect-repos.md`.
+- **How it's wired:** `docs/architecture.md`. Entry point is
+  `src/amp_playbooks_mcp/server.py` (`create_app`).
+
+## Commands
+
+```bash
+.venv/bin/python -m pytest                                   # tests (all should pass)
+PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.doctor  # structural preflight
+# run locally (needs a filled .env):
+set -a && source .env && set +a
+PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.server  # serves /, /health, /mcp
+```
+
+## Conventions
+
+- All company-specific values live in `playbooks.json` + env vars; keep the
+  Python generic so this stays a clean template.
+- Never commit secrets. `.env` is gitignored — only `.env.example` is tracked.
+- Dependencies in `requirements.txt` are pinned with the next major capped; bump
+  deliberately and re-run the tests.

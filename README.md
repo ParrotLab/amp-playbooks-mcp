@@ -44,6 +44,18 @@ Reach for these only once the bundled deploy above is working:
 
 ## Development
 
+Prefer to customize or run locally instead of deploying straight from GitHub?
+First make your own copy with **"Use this template"** (above), then clone it:
+
+```bash
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
+```
+
+> Opening the clone in **Claude Code**? A `CLAUDE.md` is included — just ask it
+> to "help me set this up" and it'll walk you through QUICKSTART and run the
+> preflight checks with you.
+
 ```bash
 python3 -m venv .venv                                       # requires Python 3.11+
 .venv/bin/pip install -r requirements-dev.txt
