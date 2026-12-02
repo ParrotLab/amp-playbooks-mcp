@@ -47,14 +47,14 @@ WorkOS AuthKit            GitHub App (Contents)         Supabase (Postgres)
 
 | Module | Responsibility |
 |---|---|
-| `config.py` | Load + validate `playbooks.json` and env settings |
+| `config.py` | Load + validate `config.json` and env settings |
 | `auth.py` | WorkOS `AuthKitProvider`; extract `Principal` (email, name, id) from the token |
 | `github/app_auth.py` | base64 PEM → App JWT → cached installation token |
 | `github/paths.py` | `resolve_playbook_path` — the folder-confinement security invariant |
 | `github/contents.py` | Contents-API client + short-TTL cache (`get_file`, `list_dir`, `list_tree`) |
 | `storage/base.py` | `StorageBackend` interface + `User`/`UsageEvent` |
 | `storage/supabase.py` | `SupabaseBackend` (v1 implementation) |
-| `catalog.py` | `playbooks.json` → one dynamically-generated MCP tool per playbook (overview + drill-in) |
+| `catalog.py` | `config.json` → one dynamically-generated MCP tool per playbook (overview + drill-in) |
 | `server.py` | Wire it together; best-effort usage logging |
 
 ### Progressive disclosure (mirrors how real Skills work)
@@ -63,7 +63,7 @@ Each playbook is a **single tool** with an optional `path` argument — the same
 tool loads the overview or drills into a file, exactly like invoking a Skill.
 
 1. **Discovery (always visible, cheap):** one MCP tool per playbook, its
-   description taken from `playbooks.json`. The model picks by reading
+   description taken from `config.json`. The model picks by reading
    descriptions — no content fetched yet.
 2. **Overview (on demand):** calling a playbook tool **with no arguments**
    returns the full `SKILL.md` **plus a recursive listing of every file in the
@@ -89,7 +89,7 @@ repos — this is a tested invariant (`tests/github/test_paths.py`).
 | Auth / identity | **WorkOS AuthKit** via `AuthKitProvider` | Dynamic-Client-Registration-capable (cleanest shareable-MCP fit); reliable name+email; easiest path to future gating |
 | Data backend | **Supabase (Postgres)** behind a `StorageBackend` interface | Proper DB, no rate limits for usage logging; Airtable becomes a drop-in v2 adapter |
 | Tool mapping | **One MCP tool per playbook**, with an optional `path` for drill-in | Mirrors real Skills (invoke the playbook; pass a path to go deeper); fewer tools; the playbook is bound to the tool, so there's no cross-playbook argument to validate |
-| Playbook descriptions | **Hardcoded in `playbooks.json`** (v1) | Simpler startup, full editorial control; dynamic frontmatter loading is future work |
+| Playbook descriptions | **Hardcoded in `config.json`** (v1) | Simpler startup, full editorial control; dynamic frontmatter loading is future work |
 | GitHub access | **GitHub App** (org-wide, read Contents, installation tokens) | Revocable, auditable, multi-repo; clean reuse (adopters install their own App) |
 | GitHub key delivery | **Base64/PEM-encoded private key in env var** | Keeps the secret in env; no key file to ship |
 | Versioning | **Per-playbook `ref`** in config, default `main` | Pin to a tag for stable rollout, or track `main` for latest; per-playbook granularity |
@@ -107,7 +107,7 @@ capture identity/usage.
 
 ## 4. Do it yourself
 
-Everything company-specific lives in `playbooks.json` + env vars. To stand up
+Everything company-specific lives in `config.json` + env vars. To stand up
 your own instance:
 
 1. **WorkOS AuthKit** — create a WorkOS account, enable AuthKit, pick the login
@@ -125,7 +125,7 @@ your own instance:
    (creates `users` + `usage_events` with `updated_at` triggers). Copy the
    **project URL** and **service-role key** → `SUPABASE_URL`,
    `SUPABASE_SERVICE_KEY`.
-4. **Edit `playbooks.json`** — one entry per playbook: `name` (tool name),
+4. **Edit `config.json`** — one entry per playbook: `name` (tool name),
    `description` (what the model reads to decide), `repo`, `path` (folder in the
    repo), optional `ref` (defaults to `main`).
 5. **Fill `.env`** — copy `.env.example` and set every value above. Set
@@ -186,15 +186,18 @@ only changes packaging — the login/callback story is identical.)
 
 ---
 
-## 5. The gating seam (turning this into a paid product)
+## 5. Gating (turning this into a paid product)
 
-v1 never rejects a valid login. To gate/charge, add an entitlement check in
-**`server.py`**, in `build_server._on_use` (or in `catalog.run_playbook_tool`,
-before returning content). You already have the authenticated `Principal`
-(email, WorkOS id) at that point — look up the user's plan (in Supabase, Stripe,
-or your billing system) and raise/deny if they lack
-access. Because identity is captured on every call, the enforcement point and the
-identity are already colocated; gating is an addition, not a refactor.
+By default the server never rejects a valid login. Gating now ships as a
+built-in, **off-by-default** toggle: set `ALLOWED_EMAILS` to an allow-list and
+only those emails may run playbooks. The allow-list doubles as a paywall — sell
+access, add the buyer's email, redeploy. See [`gating.md`](gating.md).
+
+Under the hood it's a single async `authorize()` seam in
+`server.build_server`, run before any content is returned. To tie access to a
+live billing system instead of a static list, swap that check for a lookup
+against your source of truth (Stripe, Supabase, …) — identity (the verified
+email) is already available there, so it's an addition, not a refactor.
 
 ---
 
@@ -205,7 +208,7 @@ identity are already colocated; gating is an addition, not a refactor.
   learners/usage. (The interface seam already exists.)
 - **Dynamic frontmatter loading** — fetch each playbook's `SKILL.md` frontmatter
   at startup and use it as the tool description, instead of hardcoding in
-  `playbooks.json`.
+  `config.json`.
 - **Admin dashboard** — surface `usage_events` (most-used playbooks, active
   learners) without querying Postgres directly.
-- **Gating / billing** — implement §5 against a real entitlement source.
+- **Billing integration** — tie the gating seam (now shipped as `ALLOWED_EMAILS`, §5) to a live entitlement source (Stripe, etc.) instead of a static list.

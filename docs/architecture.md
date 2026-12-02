@@ -12,23 +12,33 @@ step-by-step setup, see the [README](../README.md).
 
 ## 1. What this framework is
 
-A single FastMCP (Python) server that exposes GitHub-versioned Claude Skills
-("playbooks") as authenticated MCP tools, capturing identity and usage — without
-handing over the source files.
+A single FastMCP (Python) server that exposes Claude Skills ("playbooks") as
+authenticated MCP tools, capturing identity and usage — without handing over the
+source files.
 
 The guiding principle is **config over code**: everything organization-specific
-lives in `playbooks.json` and environment variables; the code is generic. A new
-adopter forks the repo, edits config, brings their own accounts, and deploys —
+lives in `config.json` and environment variables; the code is generic. A new
+adopter copies the repo, edits config, brings their own accounts, and deploys —
 no code changes for the common case.
+
+**Two playbook sources, same tool contract.** A playbook with no `repo` in
+`config.json` is **bundled** — read from this repo's own files on disk
+(`LocalContents`), needing no GitHub access. A playbook with a `repo` is fetched
+from GitHub via a GitHub App (`GitHubContents`). A per-playbook resolver
+(`server.reader_for`) picks the reader; the two share one interface, so the
+catalog is source-agnostic and a server can mix both. The GitHub App is only
+constructed when some playbook actually uses a repo — a fully-bundled server
+needs none.
 
 ```
 Learner's Claude ──MCP/OAuth──▶  FastMCP server (Railway)
                                    │
     ┌──────────────────────────────┼───────────────────────────┐
     ▼                              ▼                            ▼
-WorkOS AuthKit            GitHub App (Contents)         Supabase (Postgres)
-(identity: email)        org repos, per-playbook ref    users, usage_events
-                         → SKILL.md + file tree         (StorageBackend iface)
+WorkOS AuthKit     playbook source (per playbook):      Supabase (Postgres)
+(identity: email)  • bundled → LocalContents (disk)     users, usage_events
+                   • repo    → GitHub App (Contents)     (StorageBackend iface)
+                   → SKILL.md + file tree
 ```
 
 ---
@@ -110,7 +120,7 @@ new class + a config switch, with no changes to the rest of the server.
 
 The logo, wordmark, favicon, and a landing page are all served by the server
 itself (public, no auth) and configured in the `server` block of
-`playbooks.json`. This sidesteps the "host it somewhere public" problem: because
+`config.json`. This sidesteps the "host it somewhere public" problem: because
 the app is already public, `/logo` is a public URL regardless of repo visibility.
 The MCP icon is advertised three ways for maximum client compatibility:
 `serverInfo.icons` (SEP-973, with `mimeType`/`sizes`), `/favicon.ico`, and
@@ -137,12 +147,12 @@ Each module has one responsibility and a clean interface.
 
 | Module | Responsibility |
 |---|---|
-| `config.py` | Load + validate `playbooks.json` (`Playbook`, `ServerConfig`) and env (`Settings`); fail loudly on bad config |
+| `config.py` | Load + validate `config.json` (`Playbook`, `ServerConfig`) and env (`Settings`); fail loudly on bad config |
 | `auth.py` | Build the WorkOS `AuthKitProvider`; extract a `Principal` (email, name, id) from the validated token |
 | `github/app_auth.py` | GitHub App auth: base64 PEM → App JWT → cached installation token |
 | `github/paths.py` | `resolve_playbook_path` — the folder-confinement security invariant |
 | `github/contents.py` | Contents-API client + short-TTL cache: `get_file`, `list_dir`, `list_tree` |
-| `catalog.py` | Turn `playbooks.json` into MCP tools; the overview-vs-drill-in logic + path safety live here |
+| `catalog.py` | Turn `config.json` into MCP tools; the overview-vs-drill-in logic + path safety live here |
 | `storage/base.py` | `StorageBackend` interface + `User` / `UsageEvent` |
 | `storage/supabase.py` | `SupabaseBackend` implementation |
 | `server.py` | Composition root: wire auth, tools, usage logging, and the branding/landing routes; run over Streamable HTTP |
@@ -191,10 +201,10 @@ Each module has one responsibility and a clean interface.
 
 ## 7. Extension points
 
-- **Add a playbook:** append an entry to `playbooks.json`. No code change.
+- **Add a playbook:** append an entry to `config.json`. No code change.
 - **Add a storage backend:** implement `StorageBackend` in
   `storage/<name>.py` and wire it by the `STORAGE_BACKEND` switch.
-- **Change branding:** edit the `server` block in `playbooks.json` and replace
+- **Change branding:** edit the `server` block in `config.json` and replace
   files in `assets/`.
 - **Add gating/billing:** insert an entitlement check in
   `server.build_server._on_use` (or `catalog.run_playbook_tool`) — you already

@@ -5,7 +5,7 @@ from amp_playbooks_mcp.catalog import (
 )
 from amp_playbooks_mcp.github.paths import PathSafetyError
 
-PB = Playbook("sales", "Sell.", "amp/pb", "sales", "main")
+PB = Playbook(name="sales", description="Sell.", path="sales", repo="amp/pb", ref="main")
 
 
 class _FakeGH:
@@ -36,12 +36,29 @@ async def test_open_playbook_includes_body_and_full_nested_listing():
 
 
 def test_build_tools_one_per_playbook_with_title():
-    pbs = [Playbook("sales", "Sell.", "amp/pb", "sales", "main", title="Sales"),
-           Playbook("support", "Help.", "amp/pb", "support", "main")]
+    pbs = [Playbook(name="sales", description="Sell.", path="sales",
+                    repo="amp/pb", ref="main", title="Sales"),
+           Playbook(name="support", description="Help.", path="support",
+                    repo="amp/pb", ref="main")]
     async def _noop(pb, path): ...
-    tools = build_playbook_tools(pbs, _FakeGH(), _noop)
+    tools = build_playbook_tools(pbs, lambda pb: _FakeGH(), _noop)
     assert sorted(t.name for t in tools) == ["sales", "support"]
     assert next(t for t in tools if t.name == "sales").title == "Sales"
+
+
+def test_build_tools_routes_local_vs_github_per_playbook():
+    """reader_for picks the right reader per playbook; bundled + repo-backed
+    playbooks coexist in one server."""
+    local_pb = Playbook(name="spotter", description="Spot.", path="playbooks/spotter")
+    remote_pb = Playbook(name="sales", description="Sell.", path="sales", repo="amp/pb")
+    seen = {}
+    def reader_for(pb):
+        seen[pb.name] = "local" if pb.is_local else "github"
+        return _FakeGH()
+    async def _noop(pb, path): ...
+    tools = build_playbook_tools([local_pb, remote_pb], reader_for, _noop)
+    assert sorted(t.name for t in tools) == ["sales", "spotter"]
+    assert seen == {"spotter": "local", "sales": "github"}
 
 
 # --- drill-down + path safety ----------------------------------------------

@@ -24,3 +24,9 @@ class UsageEvent:
 class StorageBackend(Protocol):
     async def upsert_user(self, user: User) -> None: ...
     async def log_event(self, event: UsageEvent) -> None: ...
+    async def is_allowed(self, email: str) -> bool:
+        """True if `email` is on the database-managed access list.
+
+        Only consulted when GATE_VIA_SUPABASE is enabled.
+        """
+        ...

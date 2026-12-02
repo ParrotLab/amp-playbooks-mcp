@@ -13,8 +13,9 @@ class SupabaseBackend(StorageBackend):
     don't block the event loop.
     """
 
-    def __init__(self, client: Any) -> None:
+    def __init__(self, client: Any, allowed_emails_table: str = "allowed_emails") -> None:
         self._client = client
+        self._allowed_table = allowed_emails_table
 
     async def upsert_user(self, user: User) -> None:
         def _op() -> None:
@@ -33,3 +34,13 @@ class SupabaseBackend(StorageBackend):
                 "path": event.path, "ref": event.ref,
             }).execute()
         await asyncio.to_thread(_op)
+
+    async def is_allowed(self, email: str) -> bool:
+        def _op() -> bool:
+            res = (self._client.table(self._allowed_table)
+                   .select("email").eq("email", email.lower()).limit(1).execute())
+            data = getattr(res, "data", None)
+            if data is None and isinstance(res, dict):
+                data = res.get("data")
+            return bool(data)
+        return await asyncio.to_thread(_op)

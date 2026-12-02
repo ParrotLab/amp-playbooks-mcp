@@ -21,9 +21,9 @@ _PATH_DESC = (
 )
 
 
-async def open_playbook(gh, pb: Playbook) -> str:
-    body = await gh.get_file(pb.repo, f"{pb.path}/SKILL.md", pb.ref)
-    entries = await gh.list_tree(pb.repo, pb.path, pb.ref)
+async def open_playbook(reader, pb: Playbook) -> str:
+    body = await reader.get_file(pb.repo, f"{pb.path}/SKILL.md", pb.ref)
+    entries = await reader.list_tree(pb.repo, pb.path, pb.ref)
     # SKILL.md is already returned above as the body; list the rest.
     files = [name for name in entries if name != "SKILL.md"]
     listing = "\n".join(f"- {name}" for name in files) or "(no additional files)"
@@ -35,7 +35,7 @@ async def open_playbook(gh, pb: Playbook) -> str:
     )
 
 
-async def fetch_playbook_file(gh, pb: Playbook, path: str) -> str:
+async def fetch_playbook_file(reader, pb: Playbook, path: str) -> str:
     """Fetch a single file from within a playbook's own folder.
 
     `resolve_playbook_path` confines `path` to `pb.path`; the repo and ref are
@@ -43,37 +43,48 @@ async def fetch_playbook_file(gh, pb: Playbook, path: str) -> str:
     so a tool can only ever read files inside its own playbook folder.
     """
     full = resolve_playbook_path(pb.path, path)  # raises PathSafetyError on escape
-    return await gh.get_file(pb.repo, full, pb.ref)
+    return await reader.get_file(pb.repo, full, pb.ref)
 
 
 async def run_playbook_tool(
-    gh,
+    reader,
     pb: Playbook,
     path: str,
     on_use: Callable[[Playbook, str | None], Awaitable[None]],
 ) -> str:
-    """One playbook tool: no path -> overview; a path -> that file."""
+    """One playbook tool: no path -> overview; a path -> that file.
+
+    Access gating (who may list/call which playbook) is enforced upstream by
+    the server's GatingMiddleware, not here.
+    """
     if path and path.strip():
-        content = await fetch_playbook_file(gh, pb, path)
+        content = await fetch_playbook_file(reader, pb, path)
         await on_use(pb, path)
         return content
-    overview = await open_playbook(gh, pb)
+    overview = await open_playbook(reader, pb)
     await on_use(pb, None)
     return overview
 
 
 def build_playbook_tools(
     playbooks: list[Playbook],
-    gh,
+    reader_for: Callable[[Playbook], object],
     on_use: Callable[[Playbook, str | None], Awaitable[None]],
 ) -> list[Tool]:
+    """Build one MCP tool per playbook.
+
+    `reader_for(pb)` returns the content reader for that playbook — a local
+    file reader for bundled playbooks, or the GitHub reader for `repo`-backed
+    ones. Resolving per playbook is what lets one server mix both modes.
+    """
     tools: list[Tool] = []
     for pb in playbooks:
         def _make(pb: Playbook):
+            reader = reader_for(pb)
             async def _tool(
                 path: Annotated[str, Field(description=_PATH_DESC)] = "",
             ) -> str:
-                return await run_playbook_tool(gh, pb, path, on_use)
+                return await run_playbook_tool(reader, pb, path, on_use)
             return _tool
         fn = _make(pb)
         tools.append(Tool.from_function(

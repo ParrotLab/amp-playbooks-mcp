@@ -1,0 +1,139 @@
+# Quickstart — deploy your playbooks MCP
+
+This is the simplest path: your playbooks live **inside this repo** (already set
+up — the repo ships with one ready to go), and you deploy one server. **No
+GitHub App, no code, no Python required.** About 20 minutes, all free to start.
+
+You'll touch three services:
+
+| Service | Why | Cost |
+|---|---|---|
+| **Supabase** | Remembers who connected | Free |
+| **WorkOS** | Sign-in + each user's email | Free |
+| **Railway** | Hosts your server on a public URL | ~$5/mo |
+
+> Want playbooks to live in a *separate* repo, or to connect several? That's the
+> advanced "separate" mode — do the bundled path first, then see
+> [`docs/connect-repos.md`](docs/connect-repos.md).
+
+---
+
+## 1. Make your own copy
+
+Click **“Use this template” → Create a new repository** (top of this repo's
+GitHub page). You now own a private copy you can deploy and edit.
+
+*The copy already includes a demo playbook (“Playbook Spotter”), so you can
+deploy and try it as-is before adding your own. To swap in your own later, see
+[Add your own playbooks](#7-add-your-own-playbooks-optional).*
+
+## 2. Supabase (2 min)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and **Run**.
+3. **Project Settings → API**, copy two values for later:
+   - **Project URL** → your `SUPABASE_URL`
+   - **`service_role` key** (secret) → your `SUPABASE_SERVICE_KEY`
+
+## 3. WorkOS (5 min)
+
+1. Create a free account at [workos.com](https://workos.com); switch to the **Production** environment (top-left).
+2. **Authentication → Methods → Magic Auth → Enable.** (A 6-digit email code — nothing else to configure.)
+3. Copy your **AuthKit domain** (looks like `https://your-tenant.authkit.app`) → `WORKOS_AUTHKIT_DOMAIN`, and your **Client ID** → `WORKOS_CLIENT_ID`.
+4. **Connect → Configuration → MCP Auth → Enable** (lets Claude register itself).
+5. **Authentication → Sessions → Configure JWT Template** → set it to, and save:
+   ```json
+   { "email": "{{ user.email }}", "name": "{{ user.name }}" }
+   ```
+   *(This is what puts the user's email in the token. Magic Auth may leave `name` empty — that's fine.)*
+
+   *(One more WorkOS step — the “resource indicator” — comes in step 5, after you have your URL.)*
+
+## 4. Deploy to Railway (5 min)
+
+1. [railway.com](https://railway.com) → **New Project → Deploy from GitHub repo** → pick your copy. It auto-detects the `Dockerfile`.
+2. **Settings → Networking → Generate Domain.** Copy the URL (e.g. `https://your-app.up.railway.app`).
+3. **Variables** → add:
+   ```
+   SUPABASE_URL=...            (from step 2)
+   SUPABASE_SERVICE_KEY=...    (from step 2)
+   WORKOS_AUTHKIT_DOMAIN=...   (from step 3)
+   WORKOS_CLIENT_ID=...        (from step 3)
+   SERVER_BASE_URL=https://your-app.up.railway.app      ← your Railway URL, no trailing slash
+   ```
+   **Do not add a `PORT` variable** — Railway sets it for you.
+4. Railway redeploys. **Check it's alive:** open `https://your-app.up.railway.app/health` — you should see
+   ```json
+   { "status": "ok", "playbooks": 1, "mode": "bundled", "mcp_url": "https://your-app.up.railway.app/mcp" }
+   ```
+   Copy that **`mcp_url`** value — you need it in the next step.
+
+## 5. Tell WorkOS your URL (1 min)
+
+WorkOS → **Connect → Configuration → MCP resource indicators → Edit** → add the
+**exact `mcp_url`** from the `/health` page above (e.g.
+`https://your-app.up.railway.app/mcp`).
+
+> This one string must match exactly — it's the #1 reason a connection fails
+> with `invalid_token`. The `/health` page gives you the exact value so you
+> don't have to guess.
+
+## 6. Connect from Claude
+
+1. Claude Desktop → **Settings → Connectors → Add custom connector.**
+2. **Remote MCP server URL:** your `mcp_url` (the `.../mcp` one).
+3. Leave OAuth Client ID / Secret **blank** (Claude registers automatically).
+4. **Add** → sign in with your email when prompted.
+5. In a chat, ask Claude to use your playbook. Done — check Supabase's `users` table to see yourself land.
+
+🎉 **That's it.** Everything below is optional.
+
+---
+
+## 7. Add your own playbooks (optional)
+
+Each playbook is a folder under `playbooks/` containing a `SKILL.md`:
+
+```
+playbooks/
+  my-playbook/
+    SKILL.md
+    references/…        (optional supporting files)
+```
+
+Then add an entry to the `playbooks` array in [`config.json`](config.json) (no
+`repo` = bundled):
+
+```json
+{ "name": "my-playbook", "title": "My Playbook",
+  "description": "What it does and when to use it — the AI reads this to pick it.",
+  "path": "playbooks/my-playbook" }
+```
+
+Commit, push, and Railway redeploys automatically.
+
+> **Making it your own.** `config.json` ships with the demo playbook and generic
+> branding — edit it in place, or build your own config file (copy `config.json`,
+> swap in your `server` branding + `playbooks`) and point Railway at it with a
+> **`CONFIG_FILE=your-config.json`** variable. The default is `config.json` when
+> `CONFIG_FILE` is unset. [`amp-example-config.json`](amp-example-config.json) is
+> a real worked example (AMP's own, in "separate" mode).
+
+## 8. More
+
+- **Gate access / charge for it** → [`docs/gating.md`](docs/gating.md)
+- **Pull playbooks from other repos** (the “separate” mode, multiple repos) → [`docs/connect-repos.md`](docs/connect-repos.md)
+- **Brand it** (logo, landing page) → [`docs/branding.md`](docs/branding.md)
+- **How it all works** → [`docs/architecture.md`](docs/architecture.md)
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Login fails with **`invalid_token`** | The WorkOS resource indicator must exactly equal your `mcp_url` (step 5). Copy it from `/health`. |
+| **`token has no email claim`** | Add the WorkOS JWT template (step 3, "Configure JWT Template"), then reconnect for a fresh token. |
+| Railway **502 “failed to respond”** | You set a `PORT` variable — remove it; Railway injects the port. |
+| Claude shows the **wrong icon** | **Remove and re-add** the connector (a plain reconnect keeps the old cache). |
+| `/health` shows **`"playbooks": 0`** or a missing one | Check `config.json` and that each bundled `path` folder has a `SKILL.md`. |
+
+> Running locally and want a one-shot check? `PYTHONPATH=src python -m amp_playbooks_mcp.doctor --live` validates everything and prints the exact resource-indicator string. (Needs Python 3.11+; not required for the deploy path above.)
