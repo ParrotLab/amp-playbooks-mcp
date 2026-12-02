@@ -12,13 +12,13 @@ runtime instead. Use it when you want to:
 
 The trade-off: it requires a **GitHub App** so the server can read those repos.
 That's the extra setup this page covers. You can **mix** modes freely — some
-playbooks bundled, some from repos — in the same `playbooks.json`.
+playbooks bundled, some from repos — in the same `config.json`.
 
 ---
 
 ## 1. How a playbook points at a repo
 
-Add `repo` (and optionally `ref`) to a `playbooks.json` entry. With `repo`
+Add `repo` (and optionally `ref`) to a `config.json` entry. With `repo`
 present, it's fetched from GitHub; without it, it's read from this repo's files.
 
 ```json

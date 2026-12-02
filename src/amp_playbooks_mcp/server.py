@@ -349,9 +349,12 @@ def build_server(
 def create_app() -> FastMCP:
     """Composition root used by the Railway entrypoint."""
     settings = load_settings(os.environ)
-    playbooks_file = os.environ.get("PLAYBOOKS_FILE", "playbooks.json")
-    playbooks = load_playbooks(playbooks_file)
-    server_config = load_server_config(playbooks_file)
+    # CONFIG_FILE selects which config file to load (default config.json). This is
+    # how one `main` serves the bundled demo to cloners while a production deploy
+    # points at its own committed config (e.g. CONFIG_FILE=amp-example-config.json).
+    config_file = os.environ.get("CONFIG_FILE", "config.json")
+    playbooks = load_playbooks(config_file)
+    server_config = load_server_config(config_file)
 
     import httpx
     from supabase import create_client

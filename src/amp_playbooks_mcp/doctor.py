@@ -28,8 +28,8 @@ class Check:
     detail: str
 
 
-def _playbooks_file(env: Mapping[str, str]) -> str:
-    return env.get("PLAYBOOKS_FILE", "playbooks.json")
+def _config_file(env: Mapping[str, str]) -> str:
+    return env.get("CONFIG_FILE", "config.json")
 
 
 def run_checks(env: Mapping[str, str], *, base_dir: str = ".") -> list[Check]:
@@ -37,13 +37,13 @@ def run_checks(env: Mapping[str, str], *, base_dir: str = ".") -> list[Check]:
     checks: list[Check] = []
 
     # --- config loads -------------------------------------------------------
-    pb_file = _playbooks_file(env)
+    pb_file = _config_file(env)
     try:
         playbooks = load_playbooks(pb_file)
         load_server_config(pb_file)
-        checks.append(Check("ok", "playbooks.json", f"{len(playbooks)} playbook(s) configured"))
+        checks.append(Check("ok", "config", f"{pb_file} — {len(playbooks)} playbook(s) configured"))
     except ConfigError as exc:
-        checks.append(Check("fail", "playbooks.json", str(exc)))
+        checks.append(Check("fail", "config", f"{pb_file}: {exc}"))
         return checks  # nothing else is meaningful without config
 
     # --- each playbook resolves --------------------------------------------
@@ -142,7 +142,7 @@ async def run_live_checks(env: Mapping[str, str]) -> list[Check]:
 
         # GitHub App token (only if a playbook needs it)
         try:
-            playbooks = load_playbooks(_playbooks_file(env))
+            playbooks = load_playbooks(_config_file(env))
         except ConfigError:
             playbooks = []
         if any(not pb.is_local for pb in playbooks):

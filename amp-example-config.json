@@ -1,0 +1,35 @@
+{
+  "server": {
+    "name": "AMP Playbooks",
+    "instructions": "AMP Playbooks brings AI Momentum Protocols' playbooks (skills) into the flow of your Claude conversations. Each tool is a complete, versioned playbook: call it with no arguments to load the playbook's instructions plus a list of its supporting files, then call the same playbook with a file path to pull a specific template or reference. Use these when you want to apply an AMP methodology to your work without leaving the chat.",
+    "website_url": "https://runonamp.com",
+    "icon_url": "/logo",
+    "eyebrow": "Playbooks · MCP Server",
+    "headline": "Your team has the tools. Now give them the *system*.",
+    "tagline": "This is the Model Context Protocol server for AMP's playbooks. Connect it to Claude and our field-tested methodologies show up as tools you can run right inside your chat — no files to manage.",
+    "cta_label": "Learn more about AMP",
+    "footer": "For members of AMP programs · © AI Momentum Protocols",
+    "theme": {
+      "background": "#2b0833",
+      "accent": "#c99bf7"
+    }
+  },
+  "playbooks": [
+    {
+      "name": "planning-mcp-playbook",
+      "title": "Planning MCP Playbook",
+      "description": "Plan a custom MCP — its server(s) and build-ready tools — before anyone builds it, so the builder (AI or human) knows exactly what to create and you catch infeasibility early. Use when you're designing an agentic playbook or system that needs to read or write external tools and you need to spec the MCP in the realistic-design phase; when someone says \"plan the MCP for this,\" \"spec the MCP tools,\" or \"design the integration\"; or when extending an existing MCP server with new tools. Produces a build-ready MCP Plan (server decisions + per-tool definitions + a feasibility/alternatives list). Not for building the MCP (that's the Building MCP Playbook).",
+      "repo": "ParrotLab/amp-playbooks",
+      "path": ".claude/skills/planning-mcp-playbook",
+      "ref": "main"
+    },
+    {
+      "name": "building-mcp-playbook",
+      "title": "Building MCP Playbook",
+      "description": "Build an approved MCP Plan into a working, tested custom MCP server in n8n. Use when you have an MCP Plan (from the Planning MCP Playbook) and are ready to build it — create the MCP Server Trigger workflow, build each tool (native Tool nodes, HTTP Request tools, or sub-workflows/code), wire each one in, validate, test, and connect it to your AI client. Trigger phrases like \"build the MCP,\" \"build this in n8n,\" \"stand up the MCP server,\" or \"build my MCP tools.\" Not for planning the MCP (that's the Planning MCP Playbook).",
+      "repo": "ParrotLab/amp-playbooks",
+      "path": ".claude/skills/building-mcp-playbook",
+      "ref": "main"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "server": {
+    "name": "Playbooks",
+    "instructions": "This MCP server turns your playbooks (Claude Skills) into tools you can run inside any MCP client. Call a playbook with no arguments to load its overview and file list, then call it again with a file path to pull a specific file.",
+    "icon_url": "/logo"
+  },
+  "playbooks": [
+    {
+      "name": "playbook-spotter",
+      "title": "Playbook Spotter",
+      "description": "Find the repeatable parts of your work that AI could take off your plate, and turn them into a short, ranked list of \"playbooks\" you could build first. Use when you want to figure out where AI can actually save you time, what to hand to AI first, or where to start with AI in your role. Triggers on \"where can AI help me,\" \"what should I build first,\" \"find my playbooks,\" \"spot where AI saves me time.\"",
+      "path": "playbooks/playbook-spotter",
+      "public": true
+    }
+  ]
+}

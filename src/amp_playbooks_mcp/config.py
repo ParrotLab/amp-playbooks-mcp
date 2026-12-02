@@ -91,11 +91,11 @@ def load_playbooks(path: str) -> list[Playbook]:
         try:
             data = json.load(fh)
         except json.JSONDecodeError as exc:
-            raise ConfigError(f"playbooks.json is not valid JSON: {exc}") from exc
+            raise ConfigError(f"config file is not valid JSON: {exc}") from exc
 
     entries = data.get("playbooks")
     if not isinstance(entries, list):
-        raise ConfigError("playbooks.json must contain a 'playbooks' array")
+        raise ConfigError("config file must contain a 'playbooks' array")
 
     playbooks: list[Playbook] = []
     seen: set[str] = set()
@@ -120,12 +120,12 @@ def load_playbooks(path: str) -> list[Playbook]:
 
 
 def load_server_config(path: str) -> ServerConfig:
-    """Load the optional top-level `server` branding block from playbooks.json."""
+    """Load the optional top-level `server` branding block from the config file."""
     with open(path, "r", encoding="utf-8") as fh:
         try:
             data = json.load(fh)
         except json.JSONDecodeError as exc:
-            raise ConfigError(f"playbooks.json is not valid JSON: {exc}") from exc
+            raise ConfigError(f"config file is not valid JSON: {exc}") from exc
     server = data.get("server") or {}
     theme = server.get("theme") or {}
     return ServerConfig(

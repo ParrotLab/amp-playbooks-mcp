@@ -2,7 +2,7 @@
 
 Your server serves a public landing page at its root URL (what someone sees if
 they open the server URL in a browser). It — and the connector icon — are fully
-yours to customize from **`playbooks.json` + `assets/`**, no code changes.
+yours to customize from **`config.json` + `assets/`**, no code changes.
 
 > **Make it yours before sharing with clients.** Out of the box the committed
 > config shows AMP's copy as an example. Change the `server` block below to your
@@ -15,7 +15,7 @@ yours to customize from **`playbooks.json` + `assets/`**, no code changes.
 - **Landing-page wordmark:** replace `assets/logo-light-full-name.svg` (or set
   the `WORDMARK_FILE` env var). Served at `/wordmark`.
 
-## Landing page copy & colors (`playbooks.json` → `server`)
+## Landing page copy & colors (`config.json` → `server`)
 Every piece of landing text and the color scheme is config. All fields are
 optional — leave one out and it falls back to a generic default built from your
 `name` (so an un-customized deploy never shows anyone else's words).

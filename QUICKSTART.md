@@ -101,7 +101,8 @@ playbooks/
     references/…        (optional supporting files)
 ```
 
-Then add an entry to [`playbooks.json`](playbooks.json) (no `repo` = bundled):
+Then add an entry to the `playbooks` array in [`config.json`](config.json) (no
+`repo` = bundled):
 
 ```json
 { "name": "my-playbook", "title": "My Playbook",
@@ -110,6 +111,13 @@ Then add an entry to [`playbooks.json`](playbooks.json) (no `repo` = bundled):
 ```
 
 Commit, push, and Railway redeploys automatically.
+
+> **Making it your own.** `config.json` ships with the demo playbook and generic
+> branding — edit it in place, or build your own config file (copy `config.json`,
+> swap in your `server` branding + `playbooks`) and point Railway at it with a
+> **`CONFIG_FILE=your-config.json`** variable. The default is `config.json` when
+> `CONFIG_FILE` is unset. [`amp-example-config.json`](amp-example-config.json) is
+> a real worked example (AMP's own, in "separate" mode).
 
 ## 8. More
 
@@ -126,6 +134,6 @@ Commit, push, and Railway redeploys automatically.
 | **`token has no email claim`** | Add the WorkOS JWT template (step 3, "Configure JWT Template"), then reconnect for a fresh token. |
 | Railway **502 “failed to respond”** | You set a `PORT` variable — remove it; Railway injects the port. |
 | Claude shows the **wrong icon** | **Remove and re-add** the connector (a plain reconnect keeps the old cache). |
-| `/health` shows **`"playbooks": 0`** or a missing one | Check `playbooks.json` and that each bundled `path` folder has a `SKILL.md`. |
+| `/health` shows **`"playbooks": 0`** or a missing one | Check `config.json` and that each bundled `path` folder has a `SKILL.md`. |
 
 > Running locally and want a one-shot check? `PYTHONPATH=src python -m amp_playbooks_mcp.doctor --live` validates everything and prints the exact resource-indicator string. (Needs Python 3.11+; not required for the deploy path above.)

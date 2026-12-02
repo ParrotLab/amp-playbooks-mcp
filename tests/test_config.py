@@ -6,7 +6,7 @@ from amp_playbooks_mcp.config import (
 
 
 def test_load_server_config_parses_copy_and_theme(tmp_path):
-    p = tmp_path / "playbooks.json"
+    p = tmp_path / "config.json"
     p.write_text(json.dumps({
         "server": {
             "name": "Acme", "website_url": "https://acme.com",
@@ -25,14 +25,14 @@ def test_load_server_config_parses_copy_and_theme(tmp_path):
 
 
 def test_load_server_config_defaults_are_none_when_absent(tmp_path):
-    p = tmp_path / "playbooks.json"
+    p = tmp_path / "config.json"
     p.write_text(json.dumps({"server": {"name": "Bare"}, "playbooks": []}))
     sc = load_server_config(str(p))
     assert sc.headline is None and sc.background is None and sc.accent is None
 
 
 def test_load_playbooks_parses_entries(tmp_path):
-    p = tmp_path / "playbooks.json"
+    p = tmp_path / "config.json"
     p.write_text(json.dumps({"playbooks": [
         {"name": "sales", "description": "Use for sales.",
          "repo": "amp-org/playbooks", "path": "sales"}
@@ -43,14 +43,14 @@ def test_load_playbooks_parses_entries(tmp_path):
 
 
 def test_load_playbooks_rejects_missing_field(tmp_path):
-    p = tmp_path / "playbooks.json"
+    p = tmp_path / "config.json"
     p.write_text(json.dumps({"playbooks": [{"name": "sales"}]}))
     with pytest.raises(ConfigError):
         load_playbooks(str(p))
 
 
 def test_load_playbooks_parses_public_flag(tmp_path):
-    p = tmp_path / "playbooks.json"
+    p = tmp_path / "config.json"
     p.write_text(json.dumps({"playbooks": [
         {"name": "free", "description": "d", "path": "playbooks/free", "public": True},
         {"name": "paid", "description": "d", "path": "playbooks/paid"},
@@ -75,7 +75,7 @@ def test_load_settings_allowed_emails_table_default_and_override():
 
 def test_load_playbooks_allows_bundled_playbook_without_repo(tmp_path):
     """A playbook with no `repo` is a bundled/local playbook (repo is None)."""
-    p = tmp_path / "playbooks.json"
+    p = tmp_path / "config.json"
     p.write_text(json.dumps({"playbooks": [
         {"name": "spotter", "description": "Spot work.",
          "path": "playbooks/spotter"}

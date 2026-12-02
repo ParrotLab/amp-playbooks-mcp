@@ -52,7 +52,7 @@ after someone pays).
 
 ## Make some playbooks public even when gating is on
 
-Gating applies per playbook. Mark a playbook `"public": true` in `playbooks.json`
+Gating applies per playbook. Mark a playbook `"public": true` in `config.json`
 and it stays open to **anyone who signs in**, even while your other playbooks are
 gated — perfect for a free "taster" that funnels people toward your paid ones.
 

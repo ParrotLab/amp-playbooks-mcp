@@ -11,7 +11,7 @@ _ENV = {
 
 
 def _write_pb(tmp_path, entries):
-    (tmp_path / "playbooks.json").write_text(json.dumps({"playbooks": entries}))
+    (tmp_path / "config.json").write_text(json.dumps({"playbooks": entries}))
 
 
 def _by_name(checks, name):
@@ -23,7 +23,7 @@ def test_bundled_only_passes_without_github(tmp_path):
                           "path": "playbooks/spotter"}])
     (tmp_path / "playbooks" / "spotter").mkdir(parents=True)
     (tmp_path / "playbooks" / "spotter" / "SKILL.md").write_text("# Spotter")
-    env = {**_ENV, "PLAYBOOKS_FILE": str(tmp_path / "playbooks.json")}
+    env = {**_ENV, "CONFIG_FILE": str(tmp_path / "config.json")}
 
     checks = run_checks(env, base_dir=str(tmp_path))
     assert all(c.status != "fail" for c in checks)
@@ -35,7 +35,7 @@ def test_bundled_only_passes_without_github(tmp_path):
 def test_missing_bundled_skill_fails(tmp_path):
     _write_pb(tmp_path, [{"name": "spotter", "description": "Spot.",
                           "path": "playbooks/spotter"}])
-    env = {**_ENV, "PLAYBOOKS_FILE": str(tmp_path / "playbooks.json")}
+    env = {**_ENV, "CONFIG_FILE": str(tmp_path / "config.json")}
     checks = run_checks(env, base_dir=str(tmp_path))
     assert _by_name(checks, "playbook:spotter").status == "fail"
 
@@ -43,7 +43,7 @@ def test_missing_bundled_skill_fails(tmp_path):
 def test_separate_playbook_without_github_app_fails(tmp_path):
     _write_pb(tmp_path, [{"name": "sales", "description": "Sell.",
                           "path": "sales", "repo": "amp/pb"}])
-    env = {**_ENV, "PLAYBOOKS_FILE": str(tmp_path / "playbooks.json")}
+    env = {**_ENV, "CONFIG_FILE": str(tmp_path / "config.json")}
     checks = run_checks(env, base_dir=str(tmp_path))
     assert _by_name(checks, "GitHub App").status == "fail"
 
@@ -54,7 +54,7 @@ def test_localhost_base_url_warns_on_resource_indicator(tmp_path):
     (tmp_path / "playbooks" / "spotter").mkdir(parents=True)
     (tmp_path / "playbooks" / "spotter" / "SKILL.md").write_text("# Spotter")
     env = {k: v for k, v in _ENV.items() if k != "SERVER_BASE_URL"}
-    env["PLAYBOOKS_FILE"] = str(tmp_path / "playbooks.json")
+    env["CONFIG_FILE"] = str(tmp_path / "config.json")
     checks = run_checks(env, base_dir=str(tmp_path))
     ri = _by_name(checks, "resource indicator")
     assert ri.status == "warn"

@@ -51,8 +51,14 @@ The two failure modes to watch for — surface them proactively:
 
 ## If the user is customizing / developing
 
+- **The config file:** `config.json` holds the `server` branding block + the
+  `playbooks` array, and is the default loaded. To run a *different* config
+  without editing `config.json`, commit another file and set `CONFIG_FILE` to it
+  (e.g. `amp-example-config.json`, which is AMP's own config kept as a worked
+  example). This is how one `main` serves the bundled demo to cloners while a
+  production deploy points at its own config.
 - **Add a playbook:** create `playbooks/<name>/SKILL.md`, then add an entry to
-  [`playbooks.json`](playbooks.json) (no `repo` key = bundled). See QUICKSTART §7.
+  [`config.json`](config.json) (no `repo` key = bundled). See QUICKSTART §7.
 - **Brand/landing page, gating, separate-repo mode:** `docs/branding.md`,
   `docs/gating.md`, `docs/connect-repos.md`.
 - **How it's wired:** `docs/architecture.md`. Entry point is
@@ -70,7 +76,7 @@ PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.server  # serves /, /health
 
 ## Conventions
 
-- All company-specific values live in `playbooks.json` + env vars; keep the
+- All company-specific values live in `config.json` + env vars; keep the
   Python generic so this stays a clean template.
 - Never commit secrets. `.env` is gitignored — only `.env.example` is tracked.
 - Dependencies in `requirements.txt` are pinned with the next major capped; bump
