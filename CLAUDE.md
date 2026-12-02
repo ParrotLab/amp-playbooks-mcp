@@ -31,6 +31,24 @@ The two failure modes to watch for — surface them proactively:
 - **`token has no email claim`** → the WorkOS JWT template (QUICKSTART step 3)
   isn't emitting `email`; they must reconnect for a fresh token after fixing it.
 
+### What you can automate vs. guide
+
+- **Supabase:** if the user has the **Supabase MCP** connected, you can do the
+  schema step for them — apply the contents of `supabase/schema.sql` as a
+  migration, then verify the `users`, `usage_events`, and `allowed_emails`
+  tables exist. Creating the project and copying the **`service_role`** key are
+  dashboard-only (the MCP does not expose the secret service key) — guide those.
+  If the MCP isn't connected, offer to help them connect it, or fall back to
+  pasting `schema.sql` into the Supabase SQL editor.
+- **WorkOS & Railway:** no API/MCP is wired here, so these are dashboard steps.
+  Guide them one click at a time, read the values back, and generate the
+  JWT-template JSON and the exact resource-indicator string for them to paste.
+- **Offer, don't assume:** you *can* drive these dashboards with browser
+  automation if the user wants a more hands-off setup — but confirm first; it
+  touches their live accounts.
+- Always finish with `doctor --live` to validate the whole config before they
+  connect from Claude.
+
 ## If the user is customizing / developing
 
 - **Add a playbook:** create `playbooks/<name>/SKILL.md`, then add an entry to
