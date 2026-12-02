@@ -160,7 +160,11 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         github_app_id=env.get("GITHUB_APP_ID") or None,
         github_app_installation_id=env.get("GITHUB_APP_INSTALLATION_ID") or None,
         github_app_private_key_b64=env.get("GITHUB_APP_PRIVATE_KEY") or None,
-        server_base_url=env.get("SERVER_BASE_URL", "http://localhost:8000"),
+        # Explicit SERVER_BASE_URL wins (that's what Railway/prod sets). When it
+        # is unset, default to localhost on the actual PORT so a local run's
+        # advertised URL (and /health's mcp_url) match the port it listens on.
+        server_base_url=(env.get("SERVER_BASE_URL")
+                         or f"http://localhost:{env.get('PORT', '8000')}"),
         storage_backend=env.get("STORAGE_BACKEND", "supabase"),
         cache_ttl_seconds=int(env.get("CACHE_TTL_SECONDS", "60")),
         allowed_emails=_parse_emails(env.get("ALLOWED_EMAILS", "")),

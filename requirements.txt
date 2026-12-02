@@ -1,5 +1,8 @@
-fastmcp>=2.10.2
-httpx>=0.27
-pyjwt>=2.9
-cryptography>=43.0
-supabase>=2.7
+# Pinned to validated versions with the next major capped: forks still get
+# security/patch/minor updates, but never a surprise major bump that breaks a
+# clone with no code change. Bump these deliberately and re-run the tests.
+fastmcp>=4.2.6,<5
+httpx>=0.28.1,<1
+pyjwt>=2.15.1,<3
+cryptography>=51.0.0,<52
+supabase>=2.34.1,<3

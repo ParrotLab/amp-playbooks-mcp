@@ -45,7 +45,7 @@ Reach for these only once the bundled deploy above is working:
 ## Development
 
 ```bash
-python3.13 -m venv .venv
+python3 -m venv .venv                                       # requires Python 3.11+
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest                                   # run tests
 

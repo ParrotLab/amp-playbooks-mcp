@@ -123,7 +123,7 @@ Commit, push, and Railway redeploys automatically.
 | Symptom | Fix |
 |---|---|
 | Login fails with **`invalid_token`** | The WorkOS resource indicator must exactly equal your `mcp_url` (step 5). Copy it from `/health`. |
-| **`token has no email claim`** | Add the WorkOS JWT template (step 3.5), then reconnect for a fresh token. |
+| **`token has no email claim`** | Add the WorkOS JWT template (step 3, "Configure JWT Template"), then reconnect for a fresh token. |
 | Railway **502 “failed to respond”** | You set a `PORT` variable — remove it; Railway injects the port. |
 | Claude shows the **wrong icon** | **Remove and re-add** the connector (a plain reconnect keeps the old cache). |
 | `/health` shows **`"playbooks": 0`** or a missing one | Check `playbooks.json` and that each bundled `path` folder has a `SKILL.md`. |
