@@ -17,8 +17,12 @@ Spotter") means you can deploy and try it before changing anything.
 
 ## ▶️ Start here
 
-**[QUICKSTART.md](QUICKSTART.md)** — deploy your own in ~20 minutes. No code, no
-GitHub App, no Python required. This is the path almost everyone wants.
+**Fastest:** [Use this template](https://github.com/ParrotLab/amp-playbooks-mcp/generate),
+open your copy in Claude Code (or Codex/Cursor), and say **"Set up my Playbooks
+MCP."** The agent walks you through it — see **[ONBOARDING.md](ONBOARDING.md)**.
+
+**Prefer to click through it yourself?** **[QUICKSTART.md](QUICKSTART.md)** —
+deploy your own in ~20 minutes. No code, no GitHub App, no Python required.
 
 The short version:
 1. **Use this template** → your own private copy.
