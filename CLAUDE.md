@@ -102,9 +102,14 @@ secret key). In the Supabase dashboard:
   on that page is NOT used — tell them not to copy it); enable **MCP Auth** — in
   its dialog **check both** registration mechanisms (**Dynamic Client
   Registration**, which is how Claude registers itself, *and* **Client ID Metadata
-  Document**) and **Save changes**; add the **JWT template**
-  (`{ "email": "{{ user.email }}", "name": "{{ user.name }}" }`), and — once they
-  have their Railway URL — set the **MCP resource indicator** to the exact
+  Document**) and **Save changes**; add the **JWT template** at **Authentication →
+  Features → JWT template → Manage** (paste
+  `{ "email": "{{ user.email }}", "name": "{{ user.name }}" }` and **Save** — this
+  injects the signed-in user's email into the session token so the server can
+  identify who connected; without it every call fails with `token has no email
+  claim`. A single `name` is all the server stores, so no need to split
+  first/last; Magic Auth often leaves `name` blank, which is fine); and — once
+  they have their Railway URL — set the **MCP resource indicator** to the exact
   `mcp_url`. Generate the JWT JSON and the resource-indicator string for them;
   don't make them hand-type these. *(If they started in Staging and later want
   real clients, they redo these in **Production** and swap the env vars to the

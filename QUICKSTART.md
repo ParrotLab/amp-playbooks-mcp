@@ -61,11 +61,11 @@ deploy and try it as-is before adding your own. To swap in your own later, see
    - **AuthKit domain:** left sidebar → **Domains** (under *Developer*) → scroll to the **AuthKit** section → copy the domain shown (e.g. `your-name-24.authkit.app`). Put `https://` in front → that's `WORKOS_AUTHKIT_DOMAIN`. *(Ignore the "$99/mo custom domains" banner — you're using the free default domain.)*
    - **Client ID:** left sidebar → **API Keys** → copy the value starting with `client_` → `WORKOS_CLIENT_ID`. It's shown right there — **you don't create a key**. (The `sk_…` secret key on that page is NOT used — don't copy it.)
 4. **Connect → Configuration → MCP Auth → Enable.** In the dialog, **check both** registration mechanisms — **Dynamic Client Registration** (how Claude registers itself) and **Client ID Metadata Document** — then **Save changes**.
-5. **Authentication → Sessions → Configure JWT Template** → set it to, and save:
+5. **Authentication → Features → scroll to JWT template → Manage.** Paste this and **Save**:
    ```json
    { "email": "{{ user.email }}", "name": "{{ user.name }}" }
    ```
-   *(This is what puts the user's email in the token. Magic Auth may leave `name` empty — that's fine.)*
+   *What this does:* it adds the signed-in person's **email** (and name) to their session token — that's how your server knows **who** connected, so it can log usage and check your allow-list. Skip it and every call fails with `token has no email claim`. A single `name` is all the server stores, so **don't split first/last name** (Magic Auth often leaves `name` blank — that's fine).
 
    *(One more WorkOS step — the “resource indicator” — comes in step 5, after you have your URL.)*
 
@@ -151,7 +151,7 @@ Commit, push, and Railway redeploys automatically.
 | Symptom | Fix |
 |---|---|
 | Login fails with **`invalid_token`** | The WorkOS resource indicator must exactly equal your `mcp_url` (step 5). Copy it from `/health`. |
-| **`token has no email claim`** | Add the WorkOS JWT template (step 3, "Configure JWT Template"), then reconnect for a fresh token. |
+| **`token has no email claim`** | Add the WorkOS JWT template (step 3, Authentication → Features → JWT template), then reconnect for a fresh token. |
 | Railway **502 “failed to respond”** | You set a `PORT` variable — remove it; Railway injects the port. |
 | Claude shows the **wrong icon** | **Remove and re-add** the connector (a plain reconnect keeps the old cache). |
 | `/health` shows **`"playbooks": 0`** or a missing one | Check `config.json` and that each bundled `path` folder has a `SKILL.md`. |
