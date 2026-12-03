@@ -58,3 +58,31 @@ default is used.)
 After changing branding, redeploy, then in Claude Desktop **remove and re-add**
 the connector so it re-fetches the icon and tool list (a plain reconnect keeps
 the old cache).
+
+## The sign-in screen (WorkOS AuthKit)
+
+There are **two** branded surfaces. The landing page above is yours (via
+`config.json`). The **sign-in screen** people see when they click *Connect* is
+hosted by WorkOS, so you brand it in the **WorkOS dashboard → Branding** — not in
+this repo.
+
+Set it in the **same WorkOS environment** you deployed with (Staging or
+Production). Branding is per-environment, so if you later move Staging →
+Production, redo it there.
+
+What you can customize in the **Branding** section:
+- **Assets:** logo (160×160+), logo icon (square), favicon (32×32+).
+- **Colors:** page background, button background, button text, and link color —
+  with separate **light / dark** values.
+- **Display name**, **corner radius**, and **font** (from Google Fonts).
+- **Appearance:** force light or dark, or follow the user's OS.
+- **Copy:** the page title and sign-in/sign-up link text (auto-translated).
+- **Layout:** centered single column, or a split two-column with your own
+  HTML/CSS content panel.
+- **Legal links** (privacy + terms URLs), optional sign-up name fields, a
+  "last used" sign-in badge, and global **custom CSS**.
+- A **custom domain** for the sign-in page (so it's on your domain instead of
+  `*.authkit.app`) is WorkOS's paid add-on (~$99/mo) — optional.
+
+This is the first screen your clients see, so a logo + your colors here go a long
+way before you share.

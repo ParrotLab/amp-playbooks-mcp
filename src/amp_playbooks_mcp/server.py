@@ -5,6 +5,7 @@ import mimetypes
 import os
 import re
 import sys
+import threading
 from pathlib import Path
 from typing import Awaitable, Callable
 
@@ -31,6 +32,24 @@ async def safe_log(backend, coro_factory: Callable[[], Awaitable[None]]) -> None
         await coro_factory()
     except Exception as exc:  # best-effort: never block content on logging
         print(f"[usage-log] failed: {exc}", file=sys.stderr)
+
+
+def warn_if_supabase_unreachable(supabase) -> None:
+    """Loud, non-fatal startup probe: usage logging is best-effort and fails
+    silently, so a bad SUPABASE_URL/SERVICE_KEY otherwise goes unnoticed. Runs in
+    a daemon thread so it never blocks startup."""
+    def _probe() -> None:
+        try:
+            supabase.table("users").select("workos_id").limit(1).execute()
+        except Exception as exc:
+            print(
+                "⚠️  [startup] Cannot reach Supabase — usage logging will fail "
+                "(playbooks still work). Check SUPABASE_URL and SUPABASE_SERVICE_KEY "
+                "(both must be from the SAME project) and that supabase/schema.sql "
+                f"has been run. Error: {exc}",
+                file=sys.stderr,
+            )
+    threading.Thread(target=_probe, daemon=True).start()
 
 
 class GatingMiddleware(Middleware):
@@ -386,6 +405,7 @@ def create_app() -> FastMCP:
 
     supabase = create_client(settings.supabase_url, settings.supabase_service_key)
     backend = SupabaseBackend(supabase, allowed_emails_table=settings.allowed_emails_table)
+    warn_if_supabase_unreachable(supabase)  # loud warning in logs if misconfigured
 
     def get_principal() -> Principal:
         token = get_access_token()

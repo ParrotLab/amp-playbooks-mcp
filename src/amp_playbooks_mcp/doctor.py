@@ -96,15 +96,16 @@ def run_checks(env: Mapping[str, str], *, base_dir: str = ".") -> list[Check]:
 
     # --- the resource-indicator string (the #1 footgun) ---------------------
     mcp_url = settings.server_base_url.rstrip("/") + "/mcp"
+    # WorkOS pre-fills a "Default" resource indicator at the base domain (no /mcp),
+    # which looks right but fails — so spell out that /mcp is required.
+    indicator_hint = (f"set WorkOS → MCP resource indicators to this EXACT string "
+                      f"(include the /mcp — do NOT use the base-domain Default): {mcp_url}")
     if settings.server_base_url.startswith("http://localhost"):
         checks.append(Check("warn", "resource indicator",
-                            f"paste this EXACT string into WorkOS → MCP resource "
-                            f"indicators: {mcp_url}  (still localhost — set "
+                            f"{indicator_hint}  (still localhost — set "
                             f"SERVER_BASE_URL to your Railway URL for production)"))
     else:
-        checks.append(Check("ok", "resource indicator",
-                            f"paste this EXACT string into WorkOS → MCP resource "
-                            f"indicators: {mcp_url}"))
+        checks.append(Check("ok", "resource indicator", indicator_hint))
 
     return checks
 
