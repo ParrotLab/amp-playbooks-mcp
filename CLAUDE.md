@@ -11,6 +11,10 @@ default) or are pulled from other GitHub repos (the "separate" mode).
 
 ## If the user is setting this up for the first time
 
+`ONBOARDING.md` tells people to open the repo and say **"Set up my Playbooks
+MCP."** Treat that (or any "help me set this up" / "get this running") as the
+cue to start the guided walkthrough.
+
 Most people want the no-code deploy path. Offer to walk them through
 [`QUICKSTART.md`](QUICKSTART.md) step by step — it's three web dashboards
 (Supabase → WorkOS → Railway), ~20 min. Don't dump the whole file at them; take
