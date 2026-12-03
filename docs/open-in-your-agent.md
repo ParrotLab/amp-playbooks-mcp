@@ -12,32 +12,39 @@ same one sentence.
 
 ---
 
-## Easiest — no terminal, nothing to install (Claude on the web)
+## Recommended — Claude on your computer (desktop app)
 
-Best if you've never touched a terminal.
+This runs on **your own machine**, so your project lives in a real folder you can
+deploy from. No terminal needed — the app does the cloning for you.
 
-1. Go to **[claude.ai/code](https://claude.ai/code)** and sign in.
-2. Connect GitHub when prompted (approve the **Claude GitHub App** — a free,
-   one-time step; required so it can open your repo).
-3. Click the **repository selector** under the message box and **choose the repo
-   you just created**.
-4. In the message box, type:
+1. **Download and install the Claude desktop app**, then sign in:
+   - macOS: https://claude.ai/claude-code/desktop-download?platform=mac
+   - Windows: https://claude.ai/claude-code/desktop-download?platform=win-x64
+   - (If those move, find it under "Get Claude" at https://claude.com.)
+2. Start a **New session**.
+3. At the bottom of the window, make sure the environment is set to **“This
+   computer.”** Next to it, pick a folder to keep your projects in — e.g. a
+   `Projects` or `github` folder (create one if you don't have it).
+4. Paste this into the message box, with **your** repo URL swapped in:
 
-   > **Set up my Playbooks MCP.**
+   > Clone https://github.com/YOUR-USERNAME/YOUR-REPO into a new folder here,
+   > then set up my Playbooks MCP.
 
-5. Press Enter. Claude reads the repo's `CLAUDE.md` and guides you through setup
-   one step at a time.
+5. When Claude asks permission to run the clone command, **approve it.** It
+   downloads your repo into that folder and then reads the repo's `CLAUDE.md` and
+   walks you through setup, one step at a time.
 
-> Exact button labels on GitHub/Claude can shift over time; if something's named
-> slightly differently, follow the on-screen "connect GitHub → pick your repo"
-> prompts. Official walkthrough: https://code.claude.com/docs/en/web-quickstart.md
+> Exact button labels can shift over time; if something's named a little
+> differently, look for the environment picker ("This computer") and the folder
+> selector at the bottom of the session. Official walkthrough:
+> https://code.claude.com/docs/en/desktop-quickstart.md
 
 ---
 
-## Terminal — Claude Code on your computer
+## Terminal — Claude Code CLI
 
-More capable (it can run checks and the server locally), but you'll use a few
-commands.
+Also local, and the most capable (it can run checks and the server for you), but
+you'll type a few commands.
 
 **1. Install Claude Code** (one time):
 
@@ -74,13 +81,28 @@ On first run Claude opens a browser to sign in.
 
 ---
 
+## No install — Claude on the web (cloud)
+
+Quickest to start, but it runs **in the cloud**: it edits files there and hands
+you back a pull request rather than putting the project on your computer. Fine
+for guidance and edits; choose a local option above if you'd rather have the
+files locally.
+
+1. Go to **[claude.ai/code](https://claude.ai/code)** and sign in.
+2. Connect GitHub (approve the **Claude GitHub App** — a free, one-time step).
+3. Click the **repository selector** and choose the repo you created.
+4. Type **"Set up my Playbooks MCP."**
+
+Official walkthrough: https://code.claude.com/docs/en/web-quickstart.md
+
+---
+
 ## Alternative — Codex (OpenAI)
 
 Codex is OpenAI's equivalent agent (CLI, cloud, and IDE extensions). You can
-authorize GitHub, open your repo, and chat with it the same way — describe the
-task and it reads your repo and helps. The flow differs from Claude's; see
-OpenAI's Codex docs. For non-technical users, **[claude.ai/code](https://claude.ai/code)**
-above is the simplest.
+authorize GitHub, open your repo, and chat with it the same way. The flow differs
+from Claude's; see OpenAI's Codex docs. For non-technical users, the **desktop
+app** above is the simplest.
 
 ---
 
