@@ -89,10 +89,15 @@ secret key). In the Supabase dashboard:
 
 - **WorkOS** — first make sure they have a **project** (WorkOS may create one at
   signup; if not, create one and name it after their MCP). Do all of this in the
-  **Staging** environment — free, no card, and it supports the whole flow. Set
-  *every* piece: enable **Magic Auth**, copy the **AuthKit domain** + **Client
-  ID** from **API Keys** (the `sk_…` secret key on that page is NOT used here —
-  tell them not to copy it), enable **MCP Auth**, add the **JWT template**
+  **Staging** environment — free, no card, and it supports the *whole* flow
+  (Magic Auth, MCP Auth, resource indicator, JWT all work in Staging). Set *every*
+  piece: enable **Magic Auth**; copy the **AuthKit domain** from **Domains → the
+  AuthKit section** (e.g. `name-24.authkit.app` — prefix it with `https://` for
+  `WORKOS_AUTHKIT_DOMAIN`; ignore the "$99/mo custom domains" note, the free
+  default is what they want); copy the **Client ID** (starts with `client_`) from
+  **API Keys** — it's shown there, **nothing to create** (the `sk_…` secret key
+  on that page is NOT used — tell them not to copy it); enable **MCP Auth**, add
+  the **JWT template**
   (`{ "email": "{{ user.email }}", "name": "{{ user.name }}" }`), and — once they
   have their Railway URL — set the **MCP resource indicator** to the exact
   `mcp_url`. Generate the JWT JSON and the resource-indicator string for them;

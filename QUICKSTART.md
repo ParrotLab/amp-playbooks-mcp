@@ -53,7 +53,9 @@ deploy and try it as-is before adding your own. To swap in your own later, see
 
 1. Create a free account at [workos.com](https://workos.com) (sign up with email). If you don't already have a **project**, create one and name it after your MCP. Do this setup in the **Staging** environment (free, no card) — it supports the whole flow. *(Switch to **Production** later when you open it to real users; that asks for a card to unlock but is free under 1M monthly users.)*
 2. **Authentication → Methods → Magic Auth → Enable.** (A 6-digit email code — nothing else to configure.)
-3. Copy your **AuthKit domain** (looks like `https://your-tenant.authkit.app`) → `WORKOS_AUTHKIT_DOMAIN`, and your **Client ID** → `WORKOS_CLIENT_ID` (both on the **API Keys** page; the `sk_…` secret key there is NOT used — don't copy it).
+3. Copy two values:
+   - **AuthKit domain:** left sidebar → **Domains** (under *Developer*) → scroll to the **AuthKit** section → copy the domain shown (e.g. `your-name-24.authkit.app`). Put `https://` in front → that's `WORKOS_AUTHKIT_DOMAIN`. *(Ignore the "$99/mo custom domains" banner — you're using the free default domain.)*
+   - **Client ID:** left sidebar → **API Keys** → copy the value starting with `client_` → `WORKOS_CLIENT_ID`. It's shown right there — **you don't create a key**. (The `sk_…` secret key on that page is NOT used — don't copy it.)
 4. **Connect → Configuration → MCP Auth → Enable** (lets Claude register itself).
 5. **Authentication → Sessions → Configure JWT Template** → set it to, and save:
    ```json
