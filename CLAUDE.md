@@ -169,6 +169,12 @@ one end to end, confirm it shows up in Claude, then they can repeat for more.
 (See QUICKSTART §7.) If they'd rather pull playbooks from a separate repo, that's
 `docs/connect-repos.md`.
 
+Also offer to help them **make it theirs** before they share it — both branded
+surfaces (see `docs/branding.md`): their **landing page** (the `server` block in
+`config.json` + the logo/wordmark in `assets/`) and the **WorkOS sign-in screen**
+clients see on Connect (WorkOS dashboard → **Branding**: logo, colors, font —
+set it in the same WorkOS environment they deployed with).
+
 - **The config file:** `config.json` holds the `server` branding block + the
   `playbooks` array, and is the default loaded. To run a *different* config
   without editing `config.json`, commit another file and set `CONFIG_FILE` to it
@@ -177,8 +183,9 @@ one end to end, confirm it shows up in Claude, then they can repeat for more.
   production deploy points at its own config.
 - **Add a playbook:** create `playbooks/<name>/SKILL.md`, then add an entry to
   [`config.json`](config.json) (no `repo` key = bundled). See QUICKSTART §7.
-- **Brand/landing page, gating, separate-repo mode:** `docs/branding.md`,
-  `docs/gating.md`, `docs/connect-repos.md`.
+- **Branding** (landing page via `config.json`/`assets/` **and** the WorkOS
+  sign-in screen via the WorkOS dashboard), **gating**, **separate-repo mode:**
+  `docs/branding.md`, `docs/gating.md`, `docs/connect-repos.md`.
 - **How it's wired:** `docs/architecture.md`. Entry point is
   `src/amp_playbooks_mcp/server.py` (`create_app`).
 

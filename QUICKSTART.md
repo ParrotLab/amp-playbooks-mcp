@@ -151,7 +151,7 @@ Commit, push, and Railway redeploys automatically.
 
 - **Gate access / charge for it** → [`docs/gating.md`](docs/gating.md)
 - **Pull playbooks from other repos** (the “separate” mode, multiple repos) → [`docs/connect-repos.md`](docs/connect-repos.md)
-- **Brand it** (logo, landing page) → [`docs/branding.md`](docs/branding.md)
+- **Brand it** (logo + landing page, *and* the WorkOS sign-in screen) → [`docs/branding.md`](docs/branding.md)
 - **How it all works** → [`docs/architecture.md`](docs/architecture.md)
 
 ## Troubleshooting
