@@ -89,8 +89,13 @@ for guidance and edits; choose a local option above if you'd rather have the
 files locally.
 
 1. Go to **[claude.ai/code](https://claude.ai/code)** and sign in.
-2. Connect GitHub (approve the **Claude GitHub App** — a free, one-time step).
-3. Click the **repository selector** and choose the repo you created.
+2. **Connect GitHub so it can see your repo.** Open **Plugins** and install the
+   **GitHub** connector onto the account or organization that **owns your repo**
+   (a personal account or an org). If your repo doesn't show up as an option,
+   click **“Install on another account,”** pick the right account/org, and make
+   sure it ends up **selected**.
+3. Back in the chat, click the **repository selector** and **choose your repo** —
+   it appears once GitHub is connected to the account that owns it.
 4. Type **"Set up my Playbooks MCP."**
 
 Official walkthrough: https://code.claude.com/docs/en/web-quickstart.md
