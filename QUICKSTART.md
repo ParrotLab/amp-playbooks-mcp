@@ -112,7 +112,7 @@ resource indicator to the **exact `mcp_url`** from the `/health` page above —
 2. **Remote MCP server URL:** your `mcp_url` (the `.../mcp` one).
 3. Leave OAuth Client ID / Secret **blank** (Claude registers automatically).
 4. **Add** → sign in with your email when prompted.
-5. In a chat, ask Claude to use your playbook. Done — check Supabase's `users` table to see yourself land.
+5. In a chat, **ask Claude to run your playbook** (e.g. "use Playbook Spotter") — the best test is seeing the playbook come back through your connector. Then check Supabase's `users` and `usage_events` tables: a row should land from that call. If the playbook works but the tables stay **empty**, your Supabase credentials are off — see Troubleshooting.
 
 🎉 **That's it.** Everything below is optional.
 
@@ -163,5 +163,6 @@ Commit, push, and Railway redeploys automatically.
 | Railway **502 “failed to respond”** | You set a `PORT` variable — remove it; Railway injects the port. |
 | Claude shows the **wrong icon** | **Remove and re-add** the connector (a plain reconnect keeps the old cache). |
 | `/health` shows **`"playbooks": 0`** or a missing one | Check `config.json` and that each bundled `path` folder has a `SKILL.md`. |
+| Playbook works but **`users`/`usage_events` stay empty** | Your `SUPABASE_URL` or `SUPABASE_SERVICE_KEY` is wrong or from a *different* project (logging fails silently so playbooks still work). Confirm both are from the same project; check Railway logs for `[usage-log] failed` or `⚠️ [startup] Cannot reach Supabase`; fix and redeploy. |
 
 > Running locally and want a one-shot check? `PYTHONPATH=src python -m amp_playbooks_mcp.doctor --live` validates everything and prints the exact resource-indicator string. (Needs Python 3.11+; not required for the deploy path above.)

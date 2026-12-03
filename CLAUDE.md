@@ -142,6 +142,22 @@ secret key). In the Supabase dashboard:
 - Finish with `doctor --live` to validate the whole config before they connect
   from Claude.
 
+### Verify end to end — test the plugin, then check Supabase
+
+Once they've added the connector in their Claude app and signed in, **test it
+directly** rather than just eyeballing the database: if their connector is
+connected in the same Claude app you're in, **call their playbook tool through it
+yourself** (run Playbook Spotter) and confirm it returns the playbook. That
+proves the connector + auth work end to end. *Then* check Supabase:
+- Open the `users` and `usage_events` tables — a row should have landed from your
+  test call. If so, 🎉 everything works.
+- **Playbook returns but Supabase stays empty?** That's the logging path, and it
+  fails *silently* (logging is best-effort so it never blocks playbooks). The
+  cause is almost always a wrong `SUPABASE_URL` or a `SUPABASE_SERVICE_KEY` from a
+  *different* Supabase project. Confirm both are from the same project, check the
+  **Railway logs** for `[usage-log] failed: …` or the `⚠️ [startup] Cannot reach
+  Supabase` warning, fix the var, let it redeploy, and test again.
+
 ### After it's live — offer to add their own playbooks
 
 Once they've connected from Claude and run the demo successfully, **proactively
