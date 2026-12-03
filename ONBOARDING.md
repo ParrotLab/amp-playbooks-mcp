@@ -8,14 +8,19 @@ and your coding agent does the heavy lifting.
 → *Create a new repository*. Pick any name and owner (your personal account is
 fine), leave **“Include all branches” off**, and click *Create repository*.
 
-**2. Open your copy in your coding agent** — Claude Code, Codex, or Cursor — and say:
+**2. Open your copy in Claude** and let it do the heavy lifting. The easiest way —
+no terminal, nothing to install:
 
-> **"Set up my Playbooks MCP."**
+1. Go to **[claude.ai/code](https://claude.ai/code)** and sign in.
+2. Connect GitHub when prompted, then **select the repo you just created**.
+3. Type this in the message box:
+
+   > **Set up my Playbooks MCP.**
 
 The agent reads the included [`CLAUDE.md`](CLAUDE.md) and walks you through the
 guided setup one step at a time: creating your first playbook, connecting
-Supabase + WorkOS, deploying to Railway, and confirming it's live. It runs the
-preflight checks with you and catches the common footguns before you hit them.
+Supabase + WorkOS, deploying to Railway, and confirming it's live.
 
-Prefer to click through it yourself? Follow **[QUICKSTART.md](QUICKSTART.md)** —
-same path, no agent required.
+> Prefer the terminal (Claude Code CLI), or want to use Codex? Full instructions
+> for every path: **[docs/open-in-your-agent.md](docs/open-in-your-agent.md)**.
+> Rather click through it all yourself? Follow **[QUICKSTART.md](QUICKSTART.md)**.
