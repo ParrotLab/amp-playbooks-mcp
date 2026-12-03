@@ -15,6 +15,13 @@ default) or are pulled from other GitHub repos (the "separate" mode).
 MCP."** Treat that (or any "help me set this up" / "get this running") as the
 cue to start the guided walkthrough.
 
+**Set expectations before diving in.** Ask whether they already have their own
+playbook(s) in mind. Either way, lay out the plan: you'll get the server fully
+set up and **deployed with the included demo playbook first** — fewer moving
+parts, so the first success is fast and any problem is easy to isolate — confirm
+it's live and they can run it in Claude, and **then** walk them through swapping
+in their own playbooks. Deploy-then-customize, not the other way around.
+
 Most people want the no-code deploy path. Offer to walk them through
 [`QUICKSTART.md`](QUICKSTART.md) step by step — it's three web dashboards
 (Supabase → WorkOS → Railway), ~20 min. Don't dump the whole file at them; take
@@ -123,7 +130,16 @@ secret key). In the Supabase dashboard:
 - Finish with `doctor --live` to validate the whole config before they connect
   from Claude.
 
-## If the user is customizing / developing
+### After it's live — offer to add their own playbooks
+
+Once they've connected from Claude and run the demo successfully, **proactively
+offer** to help them add their own playbook(s) — this is the payoff they came
+for. For each: create `playbooks/<name>/SKILL.md` (and any supporting files),
+add an entry to the `playbooks` array in `config.json` (no `repo` = bundled),
+commit, and Railway redeploys automatically. Walk them through their **first**
+one end to end, confirm it shows up in Claude, then they can repeat for more.
+(See QUICKSTART §7.) If they'd rather pull playbooks from a separate repo, that's
+`docs/connect-repos.md`.
 
 - **The config file:** `config.json` holds the `server` branding block + the
   `playbooks` array, and is the default loaded. To run a *different* config
