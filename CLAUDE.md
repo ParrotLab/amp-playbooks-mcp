@@ -37,8 +37,12 @@ PYTHONPATH=src .venv/bin/python -m amp_playbooks_mcp.doctor --live
 ```
 
 The two failure modes to watch for — surface them proactively:
-- **`invalid_token`** → the WorkOS MCP resource indicator must *exactly* equal
-  the server's `mcp_url` (copy it from `/health` or from `doctor`).
+- **`invalid_token`, or "Authorization … failed" the moment they click Connect**
+  → the WorkOS MCP resource indicator must *exactly* equal the server's `mcp_url`
+  (copy it from `/health` or `doctor`) — **including the `/mcp` at the end.**
+  ⚠️ WorkOS pre-fills a **"Default"** resource indicator that's just the **base
+  domain** (no `/mcp`); it looks right but fails. Have them **Edit MCP resources**
+  and set the full `…/mcp` value, Save, then remove + re-add the connector.
 - **`token has no email claim`** → the WorkOS JWT template (QUICKSTART step 3)
   isn't emitting `email`; they must reconnect for a fresh token after fixing it.
 
@@ -116,9 +120,11 @@ secret key). In the Supabase dashboard:
   identify who connected; without it every call fails with `token has no email
   claim`. A single `name` is all the server stores, so no need to split
   first/last; Magic Auth often leaves `name` blank, which is fine); and — once
-  they have their Railway URL — set the **MCP resource indicator** to the exact
-  `mcp_url`. Generate the JWT JSON and the resource-indicator string for them;
-  don't make them hand-type these. *(If they started in Staging and later want
+  they have their Railway URL — set the **MCP resource indicator** (Configuration →
+  MCP resource indicators → **Edit MCP resources**) to the exact `mcp_url`,
+  **including `/mcp`** — do NOT accept WorkOS's base-domain "Default", which omits
+  `/mcp` and silently breaks the connection. Generate the JWT JSON and the
+  resource-indicator string for them; don't make them hand-type these. *(If they started in Staging and later want
   real clients, they redo these in **Production** and swap the env vars to the
   Production values.)*
 - **Railway** — deploy from their GitHub repo, generate a domain, and set the env

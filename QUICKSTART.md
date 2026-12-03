@@ -92,13 +92,19 @@ deploy and try it as-is before adding your own. To swap in your own later, see
 
 ## 5. Tell WorkOS your URL (1 min)
 
-WorkOS → **Connect → Configuration → MCP resource indicators → Edit** → add the
-**exact `mcp_url`** from the `/health` page above (e.g.
-`https://your-app.up.railway.app/mcp`).
+WorkOS → **Connect → Configuration → MCP resource indicators → Edit MCP resources** → set the
+resource indicator to the **exact `mcp_url`** from the `/health` page above —
+**including the `/mcp` at the end**, e.g. `https://your-app.up.railway.app/mcp`. Then **Save**.
 
-> This one string must match exactly — it's the #1 reason a connection fails
-> with `invalid_token`. The `/health` page gives you the exact value so you
-> don't have to guess.
+> ⚠️ **The #1 gotcha:** WorkOS pre-fills a **"Default"** resource indicator that's
+> just your **base domain** (`https://your-app.up.railway.app`, with **no `/mcp`**).
+> That looks right but will **fail** — the string must match your server's resource
+> *exactly*, and that ends in `/mcp`. Edit it to add `/mcp` (or add a new one).
+> Get the exact value from `/health`'s `mcp_url`; don't type it by hand.
+>
+> A mismatch here is the top reason a connection fails — either with
+> `invalid_token`, or an **"Authorization … failed"** error the moment you click
+> Connect.
 
 ## 6. Connect from Claude
 
@@ -152,7 +158,7 @@ Commit, push, and Railway redeploys automatically.
 
 | Symptom | Fix |
 |---|---|
-| Login fails with **`invalid_token`** | The WorkOS resource indicator must exactly equal your `mcp_url` (step 5). Copy it from `/health`. |
+| **"Authorization … failed"** when you click Connect, or login fails with **`invalid_token`** | The WorkOS resource indicator must exactly equal your `mcp_url` (step 5) — **including `/mcp`**. WorkOS's "Default" is the base domain with no `/mcp`; edit it to the full `/health` value, Save, then remove + re-add the connector. |
 | **`token has no email claim`** | Add the WorkOS JWT template (step 3, Authentication → Features → JWT template), then reconnect for a fresh token. |
 | Railway **502 “failed to respond”** | You set a `PORT` variable — remove it; Railway injects the port. |
 | Claude shows the **wrong icon** | **Remove and re-add** the connector (a plain reconnect keeps the old cache). |
