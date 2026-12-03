@@ -46,9 +46,12 @@ before moving on. Do them one at a time:
   enough; just know free projects **pause after ~a week of no activity** and
   resume on the next request. (The "$10 compute credit" is a *paid-plan* feature,
   not a free-account bonus — don't promise it.) Stores who connected + usage.
-- **WorkOS** ([workos.com](https://workos.com)) — sign up with email. You'll do
-  setup in the free **Staging** environment (no card needed); AuthKit is free up
-  to 1M monthly users. Handles sign-in.
+- **WorkOS** ([workos.com](https://workos.com)) — sign up with email, then
+  create/name a project. **Ask which environment they want, up front:** **Staging**
+  (free, no card) if they're just testing or using it themselves; **Production**
+  (asks for a card to unlock, but free under 1M monthly users) if they're setting
+  it up for real clients now. Both run the whole flow; Staging and Production are
+  separate, so every WorkOS value must come from the *same* one. Handles sign-in.
 - **Railway** ([railway.com](https://railway.com)) — sign up. Hosting is **the
   one real cost**: a persistent deploy needs the **Hobby** plan (~$5/mo; the
   trial credit can get them started).
@@ -88,22 +91,24 @@ secret key). In the Supabase dashboard:
 ### Walk each dashboard, one step at a time
 
 - **WorkOS** — first make sure they have a **project** (WorkOS may create one at
-  signup; if not, create one and name it after their MCP). Do all of this in the
-  **Staging** environment — free, no card, and it supports the *whole* flow
-  (Magic Auth, MCP Auth, resource indicator, JWT all work in Staging). Set *every*
-  piece: enable **Magic Auth**; copy the **AuthKit domain** from **Domains → the
-  AuthKit section** (e.g. `name-24.authkit.app` — prefix it with `https://` for
+  signup; if not, create one and name it after their MCP). Do everything in the
+  environment they chose in Step 0 (**Staging** for testing, **Production** for
+  real clients) and keep *every* value from that same environment. Set each piece:
+  enable **Magic Auth**; copy the **AuthKit domain** from **Domains → the AuthKit
+  section** (e.g. `name-24.authkit.app` — prefix it with `https://` for
   `WORKOS_AUTHKIT_DOMAIN`; ignore the "$99/mo custom domains" note, the free
   default is what they want); copy the **Client ID** (starts with `client_`) from
   **API Keys** — it's shown there, **nothing to create** (the `sk_…` secret key
-  on that page is NOT used — tell them not to copy it); enable **MCP Auth**, add
-  the **JWT template**
+  on that page is NOT used — tell them not to copy it); enable **MCP Auth** — in
+  its dialog **check both** registration mechanisms (**Dynamic Client
+  Registration**, which is how Claude registers itself, *and* **Client ID Metadata
+  Document**) and **Save changes**; add the **JWT template**
   (`{ "email": "{{ user.email }}", "name": "{{ user.name }}" }`), and — once they
   have their Railway URL — set the **MCP resource indicator** to the exact
   `mcp_url`. Generate the JWT JSON and the resource-indicator string for them;
-  don't make them hand-type these. *(To open it to real users later, redo these
-  in **Production** — it needs a card to unlock but stays free under 1M users —
-  and update the env vars to the Production values.)*
+  don't make them hand-type these. *(If they started in Staging and later want
+  real clients, they redo these in **Production** and swap the env vars to the
+  Production values.)*
 - **Railway** — deploy from their GitHub repo, generate a domain, and set the env
   vars (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `WORKOS_AUTHKIT_DOMAIN`,
   `WORKOS_CLIENT_ID`, `SERVER_BASE_URL`). Remind them **not** to set `PORT`.
