@@ -35,23 +35,48 @@ The two failure modes to watch for — surface them proactively:
 - **`token has no email claim`** → the WorkOS JWT template (QUICKSTART step 3)
   isn't emitting `email`; they must reconnect for a fresh token after fixing it.
 
-### What you can automate vs. guide
+### Step 0 — make sure they have the right accounts (right tiers)
 
-- **Supabase:** if the user has the **Supabase MCP** connected, you can do the
-  schema step for them — apply the contents of `supabase/schema.sql` as a
-  migration, then verify the `users`, `usage_events`, and `allowed_emails`
-  tables exist. Creating the project and copying the **`service_role`** key are
-  dashboard-only (the MCP does not expose the secret service key) — guide those.
-  If the MCP isn't connected, offer to help them connect it, or fall back to
-  pasting `schema.sql` into the Supabase SQL editor.
-- **WorkOS & Railway:** no API/MCP is wired here, so these are dashboard steps.
-  Guide them one click at a time, read the values back, and generate the
-  JWT-template JSON and the exact resource-indicator string for them to paste.
+Before any settings, confirm each account exists — create them together, one at
+a time, and don't move on until each is in hand:
+- **Supabase** — sign up, create a project on the **Free** plan (one free project
+  is plenty). Stores who connected + usage.
+- **WorkOS** — sign up; free, and AuthKit needs no credit card. Handles sign-in.
+- **Railway** — sign up. Hosting is **not free**: a persistent deploy needs the
+  **Hobby** plan (~$5/mo; the trial credit can get them started). Say this up
+  front so the "all free" framing doesn't surprise them later.
+
+### Supabase tables — connect the connector and build them for the user
+
+The database needs three tables. Smoothest path: have them connect the
+**Supabase connector** in their Claude app — same place they added GitHub
+(**Plugins / Connectors → Supabase → authenticate** to the Supabase org that
+owns their project). Once connected, **you** create the tables by applying
+`supabase/schema.sql` as a migration, then verify `users`, `usage_events`, and
+`allowed_emails` exist.
+- No connector, or they'd rather not? Fall back to having them paste the contents
+  of `supabase/schema.sql` into the Supabase **SQL editor** and hit **Run**.
+- Either way, the **`service_role` key** and **project URL** are copied from the
+  Supabase dashboard (**Project Settings → API**) — the connector does not expose
+  the secret key, so that part is always manual.
+
+### Walk each dashboard, one step at a time
+
+- **WorkOS** — create the AuthKit application and set *every* required piece:
+  switch to the **Production** environment, enable **Magic Auth**, copy the
+  **AuthKit domain** + **Client ID**, enable **MCP Auth**, add the **JWT
+  template** (`{ "email": "{{ user.email }}", "name": "{{ user.name }}" }`), and —
+  once they have their Railway URL — set the **MCP resource indicator** to the
+  exact `mcp_url`. Generate the JWT JSON and the resource-indicator string for
+  them to paste; don't make them hand-type these.
+- **Railway** — deploy from their GitHub repo, generate a domain, and set the env
+  vars (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `WORKOS_AUTHKIT_DOMAIN`,
+  `WORKOS_CLIENT_ID`, `SERVER_BASE_URL`). Remind them **not** to set `PORT`.
 - **Offer, don't assume:** you *can* drive these dashboards with browser
-  automation if the user wants a more hands-off setup — but confirm first; it
-  touches their live accounts.
-- Always finish with `doctor --live` to validate the whole config before they
-  connect from Claude.
+  automation if they want it hands-off — but confirm first; it touches their live
+  accounts.
+- Finish with `doctor --live` to validate the whole config before they connect
+  from Claude.
 
 ## If the user is customizing / developing
 
