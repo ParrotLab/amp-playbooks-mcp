@@ -88,6 +88,8 @@ deploy and try it as-is before adding your own. To swap in your own later, see
    ```
    Copy that **`mcp_url`** value — you need it in the next step.
 
+> 🎉 **See it live:** open your **base URL** (just `https://your-app.up.railway.app`, no `/health`) — that's your MCP's landing page, up on the internet. It's the default demo for now; the branding and playbooks are all editable later, once everything's confirmed working.
+
 ## 5. Tell WorkOS your URL (1 min)
 
 WorkOS → **Connect → Configuration → MCP resource indicators → Edit** → add the

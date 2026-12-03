@@ -124,6 +124,12 @@ secret key). In the Supabase dashboard:
 - **Railway** — deploy from their GitHub repo, generate a domain, and set the env
   vars (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `WORKOS_AUTHKIT_DOMAIN`,
   `WORKOS_CLIENT_ID`, `SERVER_BASE_URL`). Remind them **not** to set `PORT`.
+- **See it live (a confidence beat):** after Railway deploys, have them open
+  **`/health`** first — if it shows `"status":"ok"`, have them open the **base
+  URL** (no `/health`) to see their **landing page up and running**. Call it out:
+  "that's your MCP live on the internet." Reassure them this is the **default
+  demo** for now and the branding + playbooks are **all editable** once we've
+  confirmed everything works end to end.
 - **Offer, don't assume:** you *can* drive these dashboards with browser
   automation if they want it hands-off — but confirm first; it touches their live
   accounts.
