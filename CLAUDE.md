@@ -37,14 +37,19 @@ The two failure modes to watch for — surface them proactively:
 
 ### Step 0 — make sure they have the right accounts (right tiers)
 
-Before any settings, confirm each account exists — create them together, one at
-a time, and don't move on until each is in hand:
-- **Supabase** — sign up, create a project on the **Free** plan (one free project
-  is plenty). Stores who connected + usage.
-- **WorkOS** — sign up; free, and AuthKit needs no credit card. Handles sign-in.
-- **Railway** — sign up. Hosting is **not free**: a persistent deploy needs the
-  **Hobby** plan (~$5/mo; the trial credit can get them started). Say this up
-  front so the "all free" framing doesn't surprise them later.
+**Don't assume they have these.** For each service, **ask whether they already
+have an account; if not, walk them through signing up** — give the link, tell
+them what to click and which plan to pick, and wait until that account is in hand
+before moving on. Do them one at a time:
+- **Supabase** ([supabase.com](https://supabase.com)) — sign up, then create a
+  project on the **Free** plan (one free project is plenty). Stores who connected
+  + usage.
+- **WorkOS** ([workos.com](https://workos.com)) — sign up; free, and AuthKit
+  needs no credit card. Handles sign-in.
+- **Railway** ([railway.com](https://railway.com)) — sign up. Hosting is **not
+  free**: a persistent deploy needs the **Hobby** plan (~$5/mo; the trial credit
+  can get them started). Say this up front so the "all free" framing doesn't
+  surprise them later.
 
 ### Supabase tables — connect the connector and build them for the user
 
@@ -54,8 +59,13 @@ The database needs three tables. Smoothest path: have them connect the
 owns their project). Once connected, **you** create the tables by applying
 `supabase/schema.sql` as a migration, then verify `users`, `usage_events`, and
 `allowed_emails` exist.
-- No connector, or they'd rather not? Fall back to having them paste the contents
-  of `supabase/schema.sql` into the Supabase **SQL editor** and hit **Run**.
+- **No connector, or they'd rather not?** Give them the manual paste steps:
+  1. In Supabase, open **SQL Editor → New query**.
+  2. Paste the full contents of [`supabase/schema.sql`](supabase/schema.sql)
+     (open the file and copy it, or paste it in for them).
+  3. Click **Run** — it should report success.
+  4. Confirm under **Table Editor** that `users`, `usage_events`, and
+     `allowed_emails` now exist.
 - Either way, the **`service_role` key** and **project URL** are copied from the
   Supabase dashboard (**Project Settings → API**) — the connector does not expose
   the secret key, so that part is always manual.
