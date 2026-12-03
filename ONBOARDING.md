@@ -5,7 +5,8 @@ Claude — without ever handing over the source files. This takes about 20 minut
 and your coding agent does the heavy lifting.
 
 **1. Make your own copy.** Click **[Use this template](https://github.com/ParrotLab/amp-playbooks-mcp/generate)**
-→ *Create a new repository*. You now own a copy to deploy and edit.
+→ *Create a new repository*. Pick any name and owner (your personal account is
+fine), leave **“Include all branches” off**, and click *Create repository*.
 
 **2. Open your copy in your coding agent** — Claude Code, Codex, or Cursor — and say:
 

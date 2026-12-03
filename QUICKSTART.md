@@ -20,8 +20,17 @@ You'll touch three services:
 
 ## 1. Make your own copy
 
-Click **“Use this template” → Create a new repository** (top of this repo's
-GitHub page). You now own a private copy you can deploy and edit.
+At the top of this repo's GitHub page, click **“Use this template” → Create a new
+repository**, then on the *Create a new repository* page:
+
+- **Owner** — pick yourself (a personal account is fine) or an org you belong to.
+- **Repository name** — anything you like (e.g. `my-playbooks-mcp`).
+- **Include all branches** — leave this **Off**. You only want `main`.
+- **Visibility** — Public or Private both work; your call.
+- Ignore the optional *“Jumpstart with Copilot”* section.
+- Click **Create repository**.
+
+You now own a copy you can deploy and edit.
 
 *The copy already includes a demo playbook (“Playbook Spotter”), so you can
 deploy and try it as-is before adding your own. To swap in your own later, see
