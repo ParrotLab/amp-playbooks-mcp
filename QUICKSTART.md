@@ -2,15 +2,20 @@
 
 This is the simplest path: your playbooks live **inside this repo** (already set
 up — the repo ships with one ready to go), and you deploy one server. **No
-GitHub App, no code, no Python required.** About 20 minutes, all free to start.
+GitHub App, no code, no Python required.** About 20 minutes; free to try, ~$5/mo to host.
 
 You'll touch three services:
 
 | Service | Why | Cost |
 |---|---|---|
-| **Supabase** | Remembers who connected | Free |
-| **WorkOS** | Sign-in + each user's email | Free |
-| **Railway** | Hosts your server on a public URL | ~$5/mo |
+| **Supabase** | Remembers who connected | Free (free projects pause when idle) |
+| **WorkOS** | Sign-in + each user's email | Free (Staging; free under 1M users) |
+| **Railway** | Hosts your server on a public URL | ~$5/mo (Hobby) |
+
+> **Bottom line on cost:** trying it out is free. The one thing you pay to keep it
+> hosted is **Railway (~$5/mo)**. WorkOS stays free under 1M monthly users (its
+> Production environment asks for a card to unlock, but doesn't charge under that
+> limit).
 
 > Want playbooks to live in a *separate* repo, or to connect several? That's the
 > advanced "separate" mode — do the bundled path first, then see
@@ -38,17 +43,17 @@ deploy and try it as-is before adding your own. To swap in your own later, see
 
 ## 2. Supabase (2 min)
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and **Run**.
-3. **Project Settings → API**, copy two values for later:
-   - **Project URL** → your `SUPABASE_URL`
-   - **`service_role` key** (secret) → your `SUPABASE_SERVICE_KEY`
+1. Create a project at [supabase.com](https://supabase.com) — name it clearly. The **Free** plan is enough. (Free projects pause after ~a week of no activity and resume on the next request.)
+2. Open **SQL Editor → New query**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and **Run**.
+3. Copy two values for later:
+   - **Project URL** (Project Settings → API) → your `SUPABASE_URL`
+   - A **Secret key** (`sb_secret_…`, under Project Settings → **API Keys → Secret keys**) → your `SUPABASE_SERVICE_KEY`. The default secret key works; keep it private. *(A legacy `service_role` key also works if that's what you see.)*
 
 ## 3. WorkOS (5 min)
 
-1. Create a free account at [workos.com](https://workos.com); switch to the **Production** environment (top-left).
+1. Create a free account at [workos.com](https://workos.com) (sign up with email). If you don't already have a **project**, create one and name it after your MCP. Do this setup in the **Staging** environment (free, no card) — it supports the whole flow. *(Switch to **Production** later when you open it to real users; that asks for a card to unlock but is free under 1M monthly users.)*
 2. **Authentication → Methods → Magic Auth → Enable.** (A 6-digit email code — nothing else to configure.)
-3. Copy your **AuthKit domain** (looks like `https://your-tenant.authkit.app`) → `WORKOS_AUTHKIT_DOMAIN`, and your **Client ID** → `WORKOS_CLIENT_ID`.
+3. Copy your **AuthKit domain** (looks like `https://your-tenant.authkit.app`) → `WORKOS_AUTHKIT_DOMAIN`, and your **Client ID** → `WORKOS_CLIENT_ID` (both on the **API Keys** page; the `sk_…` secret key there is NOT used — don't copy it).
 4. **Connect → Configuration → MCP Auth → Enable** (lets Claude register itself).
 5. **Authentication → Sessions → Configure JWT Template** → set it to, and save:
    ```json

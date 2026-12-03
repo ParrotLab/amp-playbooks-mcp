@@ -42,43 +42,63 @@ have an account; if not, walk them through signing up** — give the link, tell
 them what to click and which plan to pick, and wait until that account is in hand
 before moving on. Do them one at a time:
 - **Supabase** ([supabase.com](https://supabase.com)) — sign up, then create a
-  project on the **Free** plan (one free project is plenty). Stores who connected
-  + usage.
-- **WorkOS** ([workos.com](https://workos.com)) — sign up; free, and AuthKit
-  needs no credit card. Handles sign-in.
-- **Railway** ([railway.com](https://railway.com)) — sign up. Hosting is **not
-  free**: a persistent deploy needs the **Hobby** plan (~$5/mo; the trial credit
-  can get them started). Say this up front so the "all free" framing doesn't
-  surprise them later.
+  project (have them name it clearly, e.g. after their MCP). The **Free** plan is
+  enough; just know free projects **pause after ~a week of no activity** and
+  resume on the next request. (The "$10 compute credit" is a *paid-plan* feature,
+  not a free-account bonus — don't promise it.) Stores who connected + usage.
+- **WorkOS** ([workos.com](https://workos.com)) — sign up with email. You'll do
+  setup in the free **Staging** environment (no card needed); AuthKit is free up
+  to 1M monthly users. Handles sign-in.
+- **Railway** ([railway.com](https://railway.com)) — sign up. Hosting is **the
+  one real cost**: a persistent deploy needs the **Hobby** plan (~$5/mo; the
+  trial credit can get them started).
 
-### Supabase tables — connect the connector and build them for the user
+Frame the money honestly: **trying it out is free; the only thing you pay to keep
+it hosted is Railway (~$5/mo).** WorkOS Production (for real users later) asks for
+a card to unlock but is still $0 under 1M users.
 
-The database needs three tables. Smoothest path: have them connect the
-**Supabase connector** in their Claude app — same place they added GitHub
-(**Plugins / Connectors → Supabase → authenticate** to the Supabase org that
-owns their project). Once connected, **you** create the tables by applying
-`supabase/schema.sql` as a migration, then verify `users`, `usage_events`, and
-`allowed_emails` exist.
-- **No connector, or they'd rather not?** Give them the manual paste steps:
+### Supabase tables — ask how they want to create them
+
+The database needs three tables. **Ask first — don't just pick:** "Want to
+connect the **Supabase connector** so I can create the tables for you, or would
+you rather paste a short SQL snippet yourself?" Then follow their answer:
+
+- **If yes (connector):** help them set it up — in their Claude app, same place
+  they added GitHub (**Plugins / Connectors → Supabase → authenticate** to the
+  Supabase org that owns their project, then select the project). Once it's
+  connected, **you** create the tables by applying `supabase/schema.sql` as a
+  migration, then verify `users`, `usage_events`, and `allowed_emails` exist.
+- **If no (SQL):** give them the manual paste steps:
   1. In Supabase, open **SQL Editor → New query**.
   2. Paste the full contents of [`supabase/schema.sql`](supabase/schema.sql)
      (open the file and copy it, or paste it in for them).
   3. Click **Run** — it should report success.
   4. Confirm under **Table Editor** that `users`, `usage_events`, and
      `allowed_emails` now exist.
-- Either way, the **`service_role` key** and **project URL** are copied from the
-  Supabase dashboard (**Project Settings → API**) — the connector does not expose
-  the secret key, so that part is always manual.
+
+**Then copy the key + URL** (always manual — the connector won't expose the
+secret key). In the Supabase dashboard:
+- **Project Settings → API Keys → Secret keys:** copy a secret key (`sb_secret_…`)
+  → this is `SUPABASE_SERVICE_KEY`. The **default** secret key works; creating a
+  new named one (e.g. `railway`) is tidier for rotation. Keep it private
+  (server-side only). *(If they only see a legacy `service_role` JWT, that still
+  works too.)*
+- **Project URL** (Project Settings → API / Data API) → `SUPABASE_URL`.
 
 ### Walk each dashboard, one step at a time
 
-- **WorkOS** — create the AuthKit application and set *every* required piece:
-  switch to the **Production** environment, enable **Magic Auth**, copy the
-  **AuthKit domain** + **Client ID**, enable **MCP Auth**, add the **JWT
-  template** (`{ "email": "{{ user.email }}", "name": "{{ user.name }}" }`), and —
-  once they have their Railway URL — set the **MCP resource indicator** to the
-  exact `mcp_url`. Generate the JWT JSON and the resource-indicator string for
-  them to paste; don't make them hand-type these.
+- **WorkOS** — first make sure they have a **project** (WorkOS may create one at
+  signup; if not, create one and name it after their MCP). Do all of this in the
+  **Staging** environment — free, no card, and it supports the whole flow. Set
+  *every* piece: enable **Magic Auth**, copy the **AuthKit domain** + **Client
+  ID** from **API Keys** (the `sk_…` secret key on that page is NOT used here —
+  tell them not to copy it), enable **MCP Auth**, add the **JWT template**
+  (`{ "email": "{{ user.email }}", "name": "{{ user.name }}" }`), and — once they
+  have their Railway URL — set the **MCP resource indicator** to the exact
+  `mcp_url`. Generate the JWT JSON and the resource-indicator string for them;
+  don't make them hand-type these. *(To open it to real users later, redo these
+  in **Production** — it needs a card to unlock but stays free under 1M users —
+  and update the env vars to the Production values.)*
 - **Railway** — deploy from their GitHub repo, generate a domain, and set the env
   vars (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `WORKOS_AUTHKIT_DOMAIN`,
   `WORKOS_CLIENT_ID`, `SERVER_BASE_URL`). Remind them **not** to set `PORT`.
