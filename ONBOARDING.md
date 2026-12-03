@@ -8,23 +8,23 @@ and your coding agent does the heavy lifting.
 → *Create a new repository*. Pick any name and owner (your personal account is
 fine), leave **“Include all branches” off**, and click *Create repository*.
 
-**2. Open your copy in Claude** and let it do the heavy lifting. Easiest way, no
-terminal — use the **Claude desktop app** so the project lives on your computer:
+**2. Open your copy in Claude** and let it do the heavy lifting. **Fastest way,
+nothing to install — the web app:**
 
-1. Download and open the **[Claude desktop app](https://claude.ai/claude-code/desktop-download?platform=mac)**
-   (Windows: [here](https://claude.ai/claude-code/desktop-download?platform=win-x64)), sign in, and start a **New session**.
-2. At the bottom, set the environment to **“This computer”** and pick a folder to
-   work in (create a `Projects` folder if you need one).
-3. Paste this — with **your** repo URL — into the message box:
+1. Go to **[claude.ai/code](https://claude.ai/code)** and sign in.
+2. **Connect GitHub:** open **Plugins** and install the GitHub connector on the
+   account (or org) that **owns your repo**. If your repo doesn't show up, click
+   **“Install on another account,”** pick the right one, and make sure it's selected.
+3. Click the **repository selector** and choose the repo you just created.
+4. Type this in the message box:
 
-   > Clone https://github.com/YOUR-USERNAME/YOUR-REPO into a new folder here,
-   > then set up my Playbooks MCP.
+   > **Set up my Playbooks MCP.**
 
-Approve the clone when asked. Claude downloads your repo, reads its
-[`CLAUDE.md`](CLAUDE.md), and walks you through setup one step at a time —
-creating your first playbook, connecting Supabase + WorkOS, deploying to Railway,
-and confirming it's live.
+Claude reads your repo's [`CLAUDE.md`](CLAUDE.md) and walks you through setup one
+step at a time — connecting Supabase + WorkOS, deploying to Railway, and
+confirming it's live.
 
-> Prefer the terminal (Claude Code CLI), the web app, or Codex? Full instructions
-> for every path: **[docs/open-in-your-agent.md](docs/open-in-your-agent.md)**.
-> Rather click through it all yourself? Follow **[QUICKSTART.md](QUICKSTART.md)**.
+> Want the project on your **own computer** instead (desktop app — no terminal —
+> or the Claude Code CLI, or Codex)? Full instructions for every path:
+> **[docs/open-in-your-agent.md](docs/open-in-your-agent.md)**. Rather click
+> through it all yourself? Follow **[QUICKSTART.md](QUICKSTART.md)**.

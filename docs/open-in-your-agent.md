@@ -12,10 +12,31 @@ same one sentence.
 
 ---
 
-## Recommended — Claude on your computer (desktop app)
+## Recommended — Claude on the web (fastest, nothing to install)
 
-This runs on **your own machine**, so your project lives in a real folder you can
-deploy from. No terminal needed — the app does the cloning for you.
+The quickest way to start: no download, no terminal. It runs **in the cloud**, so
+it guides you and makes any file edits as a pull request rather than putting the
+project on your computer — which is all you need for setup. (Want the files local
+so you can run things yourself? Use the desktop app or CLI below.)
+
+1. Go to **[claude.ai/code](https://claude.ai/code)** and sign in.
+2. **Connect GitHub so it can see your repo.** Open **Plugins** and install the
+   **GitHub** connector onto the account or organization that **owns your repo**
+   (a personal account or an org). If your repo doesn't show up as an option,
+   click **“Install on another account,”** pick the right account/org, and make
+   sure it ends up **selected**.
+3. Back in the chat, click the **repository selector** and **choose your repo** —
+   it appears once GitHub is connected to the account that owns it.
+4. Type **"Set up my Playbooks MCP."**
+
+Official walkthrough: https://code.claude.com/docs/en/web-quickstart.md
+
+---
+
+## On your computer — Claude desktop app (no terminal)
+
+Choose this if you'd rather the project live in a real folder on **your own
+machine**. No terminal needed — the app does the cloning for you.
 
 1. **Download and install the Claude desktop app**, then sign in:
    - macOS: https://claude.ai/claude-code/desktop-download?platform=mac
@@ -81,33 +102,12 @@ On first run Claude opens a browser to sign in.
 
 ---
 
-## No install — Claude on the web (cloud)
-
-Quickest to start, but it runs **in the cloud**: it edits files there and hands
-you back a pull request rather than putting the project on your computer. Fine
-for guidance and edits; choose a local option above if you'd rather have the
-files locally.
-
-1. Go to **[claude.ai/code](https://claude.ai/code)** and sign in.
-2. **Connect GitHub so it can see your repo.** Open **Plugins** and install the
-   **GitHub** connector onto the account or organization that **owns your repo**
-   (a personal account or an org). If your repo doesn't show up as an option,
-   click **“Install on another account,”** pick the right account/org, and make
-   sure it ends up **selected**.
-3. Back in the chat, click the **repository selector** and **choose your repo** —
-   it appears once GitHub is connected to the account that owns it.
-4. Type **"Set up my Playbooks MCP."**
-
-Official walkthrough: https://code.claude.com/docs/en/web-quickstart.md
-
----
-
 ## Alternative — Codex (OpenAI)
 
 Codex is OpenAI's equivalent agent (CLI, cloud, and IDE extensions). You can
 authorize GitHub, open your repo, and chat with it the same way. The flow differs
-from Claude's; see OpenAI's Codex docs. For non-technical users, the **desktop
-app** above is the simplest.
+from Claude's; see OpenAI's Codex docs. For the quickest start, the **web app**
+above is the simplest.
 
 ---
 
